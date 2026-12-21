@@ -1,0 +1,83 @@
+name: Investigate Quality Findings
+
+'on':
+  push:
+    branches:
+      - investigation/case-009-phase-0
+
+permissions:
+  contents: read
+
+concurrency:
+  group: investigate-quality-findings-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  baseline:
+    name: Collect CASE-009 baseline evidence (Linux)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out exact investigation harness
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          path: harness
+          persist-credentials: false
+
+      - name: Check out exact assessed production baseline
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: abf580a4bb6afcb08079505362d251b8b994a668
+          path: baseline
+          persist-credentials: false
+
+      - name: Install pinned baseline development dependencies
+        shell: pwsh
+        working-directory: baseline
+        run: ./build/Install-DevelopmentDependencies.ps1
+
+      - name: Collect baseline defect-demonstration evidence
+        shell: pwsh
+        env:
+          GH_TOKEN: ''
+          GITHUB_TOKEN: ''
+          GH_ENTERPRISE_TOKEN: ''
+          GITHUB_ENTERPRISE_TOKEN: ''
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $actualHarness = git -C harness rev-parse HEAD
+          if ($LASTEXITCODE -ne 0 -or $actualHarness -ne $env:GITHUB_SHA) {
+              throw 'Investigation harness SHA mismatch.'
+          }
+          ./harness/investigation/case-009/Invoke-CgrPhase0Baseline.ps1 -RepositoryRoot (Join-Path $PWD 'baseline') -EvidenceDirectory (Join-Path $PWD 'evidence') -ExpectedCommit 'abf580a4bb6afcb08079505362d251b8b994a668' -PesterVersion '6.2.0' | Out-Null
+
+      - name: Record run identity and interpretation
+        if: ${{ always() }}
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $null = New-Item -ItemType Directory -Path evidence -Force
+          [ordered] @{
+              BaselineCommit = 'abf580a4bb6afcb08079505362d251b8b994a668'
+              InvestigationCommit = $env:GITHUB_SHA
+              RunId = $env:GITHUB_RUN_ID
+              RunAttempt = $env:GITHUB_RUN_ATTEMPT
+              RunnerOS = $env:RUNNER_OS
+              Interpretation = 'Collection only; every assertion failure requires engineering review. Not release qualification.'
+          } | ConvertTo-Json | Set-Content -LiteralPath evidence/run-context.json -Encoding utf8NoBOM
+          '## CASE-009 investigation' >> $env:GITHUB_STEP_SUMMARY
+          'A successful job means evidence collection completed, not that the probes passed or defects were proved.' >> $env:GITHUB_STEP_SUMMARY
+          if (Test-Path -LiteralPath evidence/summary.json) {
+              $summary = Get-Content -LiteralPath evidence/summary.json -Raw | ConvertFrom-Json
+              "Passed: $($summary.PassedCount); failed: $($summary.FailedCount); disposition: $($summary.QualificationDisposition)." >> $env:GITHUB_STEP_SUMMARY
+          }
+
+      - name: Retain investigation evidence
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: case-009-baseline-linux-${{ github.run_id }}-${{ github.run_attempt }}
+          path: evidence/
+          if-no-files-found: error
+          retention-days: 30

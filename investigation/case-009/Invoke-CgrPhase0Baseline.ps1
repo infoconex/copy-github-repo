@@ -149,7 +149,7 @@ $records = @(
         }
     }
 )
-$expectedProbeCount = 8
+$expectedProbeCount = 11
 $passedCount = Get-CgrProbeProperty -InputObject $result -Name 'PassedCount'
 $failedCount = Get-CgrProbeProperty -InputObject $result -Name 'FailedCount'
 $executedAllProbes = ($null -ne $result -and ($passedCount + $failedCount) -eq $expectedProbeCount)

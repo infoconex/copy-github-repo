@@ -269,3 +269,50 @@ Describe 'CGR-010: persistent diagnostic confidentiality' {
         }
     }
 }
+
+# Proposed control-plane policy, not an existing universal timeout contract.
+Describe 'CGR-005: proposed control-plane timeout policy' {
+    It 'supplies a finite timeout for a GitHub API read' {
+        InModuleScope CopyGitHubRepo {
+            Mock Invoke-CgrNativeCommand {
+                [pscustomobject] @{ ExitCode = 0; Output = @('{"id":123}'); ErrorText = '' }
+            }
+            (Get-CgrGitHubApi -Path 'repos/acme/source').id | Should -Be 123
+            Should -Invoke Invoke-CgrNativeCommand -Times 1 -Exactly
+            Should -Invoke Invoke-CgrNativeCommand -Times 1 -Exactly -ParameterFilter {
+                $FilePath -eq 'gh' -and $null -ne $Timeout -and $Timeout -gt [TimeSpan]::Zero
+            }
+        }
+    }
+
+    It 'supplies a finite timeout for a GitHub API mutation' {
+        InModuleScope CopyGitHubRepo {
+            Mock Invoke-CgrNativeCommand {
+                [pscustomobject] @{ ExitCode = 0; Output = @('{"id":123}'); ErrorText = '' }
+            }
+            (Invoke-CgrGitHubApiMutation -Method PATCH -Path 'repos/acme/destination' -Body @{ description = 'synthetic' }).id | Should -Be 123
+            Should -Invoke Invoke-CgrNativeCommand -Times 1 -Exactly
+            Should -Invoke Invoke-CgrNativeCommand -Times 1 -Exactly -ParameterFilter {
+                $FilePath -eq 'gh' -and $null -ne $Timeout -and $Timeout -gt [TimeSpan]::Zero
+            }
+        }
+    }
+
+    It 'allows explicit caller cancellation and timeout to reach the Git wrapper native boundary' {
+        InModuleScope CopyGitHubRepo {
+            $command = Get-Command Invoke-CgrGitCommand -CommandType Function
+            ($command.Parameters.ContainsKey('Timeout') -and $command.Parameters.ContainsKey('CancellationToken')) | Should -BeTrue
+            $source = [System.Threading.CancellationTokenSource]::new()
+            try {
+                Mock Invoke-CgrNativeCommand {
+                    [pscustomobject] @{ ExitCode = 0; Output = @(); ErrorText = '' }
+                }
+                $null = Invoke-CgrGitCommand -HostName 'github.com' -ArgumentList @('--version') -Timeout ([TimeSpan]::FromSeconds(30)) -CancellationToken $source.Token
+                Should -Invoke Invoke-CgrNativeCommand -Times 1 -Exactly -ParameterFilter {
+                    $FilePath -eq 'git' -and $Timeout -eq [TimeSpan]::FromSeconds(30) -and $CancellationToken.CanBeCanceled
+                }
+            }
+            finally { $source.Dispose() }
+        }
+    }
+}

@@ -40,7 +40,7 @@ function Invoke-CgrApprovedSnapshotReleaseVerification {
             -ArgumentList @('clone', '--bare', $DestinationRepository.CloneUrl, $destinationPath)
         if ($cloneResult.ExitCode -ne 0) {
             $message = "Git failed to clone destination repository '$($DestinationRepository.FullName)' for Snapshot release verification. $($cloneResult.ErrorText)"
-            $exception = [System.InvalidOperationException]::new($message.Trim())
+            $exception = [System.InvalidOperationException]::new((Protect-CgrDiagnosticText -Text $message.Trim()))
             $errorRecord = [System.Management.Automation.ErrorRecord]::new(
                 $exception,
                 'SnapshotReleaseVerificationDestinationCloneFailed',
@@ -61,7 +61,7 @@ function Invoke-CgrApprovedSnapshotReleaseVerification {
         $historyResult = Invoke-CgrNativeCommand -FilePath 'git' -ArgumentList @('-C', $destinationPath, 'rev-list', '--reverse', "refs/heads/$expectedBranch")
         if ($historyResult.ExitCode -ne 0) {
             $message = "Git failed to read generated Snapshot history for destination '$($DestinationRepository.FullName)'. $($historyResult.ErrorText)"
-            $exception = [System.InvalidOperationException]::new($message.Trim())
+            $exception = [System.InvalidOperationException]::new((Protect-CgrDiagnosticText -Text $message.Trim()))
             $errorRecord = [System.Management.Automation.ErrorRecord]::new(
                 $exception,
                 'SnapshotReleaseVerificationHistoryReadFailed',
@@ -100,7 +100,7 @@ function Invoke-CgrApprovedSnapshotReleaseVerification {
             $parentsResult = Invoke-CgrNativeCommand -FilePath 'git' -ArgumentList @('-C', $destinationPath, 'rev-list', '--parents', '-n', '1', $commitSha)
             if ($parentsResult.ExitCode -ne 0) {
                 $message = "Git failed to read parents for generated Snapshot commit '$commitSha'. $($parentsResult.ErrorText)"
-                $exception = [System.InvalidOperationException]::new($message.Trim())
+                $exception = [System.InvalidOperationException]::new((Protect-CgrDiagnosticText -Text $message.Trim()))
                 $errorRecord = [System.Management.Automation.ErrorRecord]::new(
                     $exception,
                     'SnapshotReleaseVerificationParentReadFailed',
@@ -137,7 +137,7 @@ function Invoke-CgrApprovedSnapshotReleaseVerification {
                 $treeResult = Invoke-CgrNativeCommand -FilePath 'git' -ArgumentList @('-C', $destinationPath, 'rev-parse', "$destinationCommitSha^{tree}")
                 if ($treeResult.ExitCode -ne 0) {
                     $message = "Git failed to read tree for generated Snapshot checkpoint $order ('$destinationCommitSha'). $($treeResult.ErrorText)"
-                    $exception = [System.InvalidOperationException]::new($message.Trim())
+                    $exception = [System.InvalidOperationException]::new((Protect-CgrDiagnosticText -Text $message.Trim()))
                     $errorRecord = [System.Management.Automation.ErrorRecord]::new(
                         $exception,
                         'SnapshotReleaseVerificationCheckpointTreeReadFailed',
@@ -173,7 +173,7 @@ function Invoke-CgrApprovedSnapshotReleaseVerification {
             $headTreeResult = Invoke-CgrNativeCommand -FilePath 'git' -ArgumentList @('-C', $destinationPath, 'rev-parse', "$destinationHeadCommit^{tree}")
             if ($headTreeResult.ExitCode -ne 0) {
                 $message = "Git failed to read destination Snapshot HEAD tree. $($headTreeResult.ErrorText)"
-                $exception = [System.InvalidOperationException]::new($message.Trim())
+                $exception = [System.InvalidOperationException]::new((Protect-CgrDiagnosticText -Text $message.Trim()))
                 $errorRecord = [System.Management.Automation.ErrorRecord]::new(
                     $exception,
                     'SnapshotReleaseVerificationHeadTreeReadFailed',
@@ -239,7 +239,7 @@ function Invoke-CgrApprovedSnapshotReleaseVerification {
         $tagListResult = Invoke-CgrNativeCommand -FilePath 'git' -ArgumentList @('-C', $destinationPath, 'for-each-ref', '--format=%(refname:strip=2)', 'refs/tags')
         if ($tagListResult.ExitCode -ne 0) {
             $message = "Git failed to enumerate destination Snapshot release tags. $($tagListResult.ErrorText)"
-            $exception = [System.InvalidOperationException]::new($message.Trim())
+            $exception = [System.InvalidOperationException]::new((Protect-CgrDiagnosticText -Text $message.Trim()))
             $errorRecord = [System.Management.Automation.ErrorRecord]::new(
                 $exception,
                 'SnapshotReleaseVerificationTagEnumerationFailed',

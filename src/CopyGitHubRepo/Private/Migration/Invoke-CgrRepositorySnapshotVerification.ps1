@@ -43,14 +43,14 @@ function Invoke-CgrRepositorySnapshotVerification {
                 -ArgumentList @('clone', '--depth', '1', '--branch', $branchName, $SourceRepository.CloneUrl, $sourcePath)
             if ($cloneSourceResult.ExitCode -ne 0) {
                 $message = "Git failed to clone source repository '$($SourceRepository.FullName)' for verification. $($cloneSourceResult.ErrorText)"
-                $exception = [System.InvalidOperationException]::new($message.Trim())
+                $exception = [System.InvalidOperationException]::new((Protect-CgrDiagnosticText -Text $message.Trim()))
                 $errorRecord = [System.Management.Automation.ErrorRecord]::new($exception, 'VerificationSourceRepositoryCloneFailed', [System.Management.Automation.ErrorCategory]::InvalidOperation, $SourceRepository.FullName)
                 $PSCmdlet.ThrowTerminatingError($errorRecord)
             }
             $sourceTreeResult = Invoke-CgrNativeCommand -FilePath 'git' -ArgumentList @('-C', $sourcePath, 'rev-parse', 'HEAD^{tree}')
             if ($sourceTreeResult.ExitCode -ne 0) {
                 $message = "Git verification command failed for '$($SourceRepository.FullName)'. $($sourceTreeResult.ErrorText)"
-                $exception = [System.InvalidOperationException]::new($message.Trim())
+                $exception = [System.InvalidOperationException]::new((Protect-CgrDiagnosticText -Text $message.Trim()))
                 $errorRecord = [System.Management.Automation.ErrorRecord]::new($exception, 'VerificationSourceTreeReadFailed', [System.Management.Automation.ErrorCategory]::InvalidOperation, $SourceRepository.FullName)
                 $PSCmdlet.ThrowTerminatingError($errorRecord)
             }
@@ -62,7 +62,7 @@ function Invoke-CgrRepositorySnapshotVerification {
             -ArgumentList @('clone', '--depth', '2', '--branch', $branchName, $DestinationRepository.CloneUrl, $destinationPath)
         if ($cloneDestinationResult.ExitCode -ne 0) {
             $message = "Git failed to clone destination repository '$($DestinationRepository.FullName)' for verification. $($cloneDestinationResult.ErrorText)"
-            $exception = [System.InvalidOperationException]::new($message.Trim())
+            $exception = [System.InvalidOperationException]::new((Protect-CgrDiagnosticText -Text $message.Trim()))
             $errorRecord = [System.Management.Automation.ErrorRecord]::new($exception, 'VerificationDestinationRepositoryCloneFailed', [System.Management.Automation.ErrorCategory]::InvalidOperation, $DestinationRepository.FullName)
             $PSCmdlet.ThrowTerminatingError($errorRecord)
         }
@@ -81,7 +81,7 @@ function Invoke-CgrRepositorySnapshotVerification {
         foreach ($command in $verificationCommands) {
             if ($command.Result.ExitCode -ne 0) {
                 $message = "Git verification command failed for '$($command.Target)'. $($command.Result.ErrorText)"
-                $exception = [System.InvalidOperationException]::new($message.Trim())
+                $exception = [System.InvalidOperationException]::new((Protect-CgrDiagnosticText -Text $message.Trim()))
                 $errorRecord = [System.Management.Automation.ErrorRecord]::new($exception, $command.ErrorId, [System.Management.Automation.ErrorCategory]::InvalidOperation, $command.Target)
                 $PSCmdlet.ThrowTerminatingError($errorRecord)
             }

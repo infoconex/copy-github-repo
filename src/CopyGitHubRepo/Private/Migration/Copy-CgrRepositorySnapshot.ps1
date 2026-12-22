@@ -59,7 +59,7 @@ function Copy-CgrRepositorySnapshot {
         if ($cloneSourceResult.ExitCode -ne 0) {
             Send-CgrActivityEvent -Name 'CloneSourceContent' -State Failed -Message "Clone source content from '$($SourceRepository.FullName)'"
             $message = "Git failed to clone source repository '$($SourceRepository.FullName)'. $($cloneSourceResult.ErrorText)"
-            $exception = [System.InvalidOperationException]::new($message.Trim())
+            $exception = [System.InvalidOperationException]::new((Protect-CgrDiagnosticText -Text $message.Trim()))
             $errorRecord = [System.Management.Automation.ErrorRecord]::new($exception, 'SourceRepositoryCloneFailed', [System.Management.Automation.ErrorCategory]::InvalidOperation, $SourceRepository.FullName)
             $PSCmdlet.ThrowTerminatingError($errorRecord)
         }
@@ -68,7 +68,7 @@ function Copy-CgrRepositorySnapshot {
         $sourceCommitResult = Invoke-CgrNativeCommand -FilePath 'git' -ArgumentList @('-C', $sourcePath, 'rev-parse', 'HEAD')
         if ($sourceCommitResult.ExitCode -ne 0) {
             $message = "Git failed to read source commit for '$($SourceRepository.FullName)'. $($sourceCommitResult.ErrorText)"
-            $exception = [System.InvalidOperationException]::new($message.Trim())
+            $exception = [System.InvalidOperationException]::new((Protect-CgrDiagnosticText -Text $message.Trim()))
             $errorRecord = [System.Management.Automation.ErrorRecord]::new($exception, 'SourceRepositoryCommitReadFailed', [System.Management.Automation.ErrorCategory]::InvalidData, $SourceRepository.FullName)
             $PSCmdlet.ThrowTerminatingError($errorRecord)
         }
@@ -77,7 +77,7 @@ function Copy-CgrRepositorySnapshot {
         $treeShaResult = Invoke-CgrNativeCommand -FilePath 'git' -ArgumentList @('-C', $sourcePath, 'rev-parse', 'HEAD^{tree}')
         if ($treeShaResult.ExitCode -ne 0) {
             $message = "Git failed to read source tree for '$($SourceRepository.FullName)'. $($treeShaResult.ErrorText)"
-            $exception = [System.InvalidOperationException]::new($message.Trim())
+            $exception = [System.InvalidOperationException]::new((Protect-CgrDiagnosticText -Text $message.Trim()))
             $errorRecord = [System.Management.Automation.ErrorRecord]::new($exception, 'SourceRepositoryTreeReadFailed', [System.Management.Automation.ErrorCategory]::InvalidData, $SourceRepository.FullName)
             $PSCmdlet.ThrowTerminatingError($errorRecord)
         }
@@ -89,7 +89,7 @@ function Copy-CgrRepositorySnapshot {
             $expectedBranch = [string] (Get-CgrObjectProperty -InputObject $ApprovedSourceState -Name 'DefaultBranch')
             if ($BranchName -ne $expectedBranch -or $sourceCommitSha -ne $expectedCommitSha -or $treeSha -ne $expectedTreeSha) {
                 $message = "Source repository '$($SourceRepository.FullName)' no longer matches the approved Snapshot source state. Nothing was published. Recreate and review the repository copy plan."
-                $exception = [System.InvalidOperationException]::new($message)
+                $exception = [System.InvalidOperationException]::new((Protect-CgrDiagnosticText -Text $message))
                 $errorRecord = [System.Management.Automation.ErrorRecord]::new($exception, 'SourceStateChangedSincePlanning', [System.Management.Automation.ErrorCategory]::InvalidResult, $SourceRepository.FullName)
                 $PSCmdlet.ThrowTerminatingError($errorRecord)
             }
@@ -104,7 +104,7 @@ function Copy-CgrRepositorySnapshot {
                 [string] (Get-CgrObjectProperty -InputObject $plannedSourceHead -Name 'CommitSha') -ne $sourceCommitSha -or
                 [string] (Get-CgrObjectProperty -InputObject $plannedSourceHead -Name 'TreeSha') -ne $treeSha) {
                 $message = 'The approved Snapshot release-checkpoint plan does not match the reviewed source HEAD state. Nothing was published. Recreate and review the repository copy plan.'
-                $exception = [System.InvalidOperationException]::new($message)
+                $exception = [System.InvalidOperationException]::new((Protect-CgrDiagnosticText -Text $message))
                 $errorRecord = [System.Management.Automation.ErrorRecord]::new($exception, 'SnapshotReleaseCheckpointPlanSourceMismatch', [System.Management.Automation.ErrorCategory]::InvalidData, $SourceRepository.FullName)
                 $PSCmdlet.ThrowTerminatingError($errorRecord)
             }
@@ -122,7 +122,7 @@ function Copy-CgrRepositorySnapshot {
                 $mappedCheckpoint = @($checkpoints | Where-Object { [string] (Get-CgrObjectProperty -InputObject $_ -Name 'SourceCommitSha') -eq $expectedPeeledCommitSha })
                 if ([string]::IsNullOrWhiteSpace($tagName) -or $mappedCheckpoint.Count -ne 1 -or $tagName -notin @(Get-CgrObjectProperty -InputObject $mappedCheckpoint[0] -Name 'TagNames')) {
                     $message = "Approved Snapshot release-tag evidence for '$tagName' does not map exactly once to its reviewed checkpoint boundary. Nothing was published."
-                    $exception = [System.InvalidOperationException]::new($message)
+                    $exception = [System.InvalidOperationException]::new((Protect-CgrDiagnosticText -Text $message))
                     $errorRecord = [System.Management.Automation.ErrorRecord]::new($exception, 'SnapshotReleaseTagPlanMappingInvalid', [System.Management.Automation.ErrorCategory]::InvalidData, $tagName)
                     $PSCmdlet.ThrowTerminatingError($errorRecord)
                 }
@@ -131,7 +131,7 @@ function Copy-CgrRepositorySnapshot {
                     -ArgumentList @('api', '--hostname', $SourceRepository.HostName, "repos/$($SourceRepository.FullName)/git/ref/tags/$([uri]::EscapeDataString($tagName))")
                 if ($tagRefResult.ExitCode -ne 0) {
                     $message = "Selected release tag '$tagName' no longer matches the approved Snapshot release-tag evidence. Nothing was published. Recreate and review the repository copy plan."
-                    $exception = [System.InvalidOperationException]::new($message)
+                    $exception = [System.InvalidOperationException]::new((Protect-CgrDiagnosticText -Text $message))
                     $errorRecord = [System.Management.Automation.ErrorRecord]::new($exception, 'SnapshotReleaseTagStateChangedSincePlanning', [System.Management.Automation.ErrorCategory]::InvalidResult, $tagName)
                     $PSCmdlet.ThrowTerminatingError($errorRecord)
                 }
@@ -142,7 +142,7 @@ function Copy-CgrRepositorySnapshot {
                 $actualTagObjectSha = [string] $tagRef.object.sha
                 if ($actualTagObjectType -ne $expectedTagObjectType -or $actualTagObjectSha -ne $expectedTagObjectSha) {
                     $message = "Selected release tag '$tagName' changed after planning. Expected reviewed $expectedTagObjectType object '$expectedTagObjectSha' but found $actualTagObjectType object '$actualTagObjectSha'. Nothing was published."
-                    $exception = [System.InvalidOperationException]::new($message)
+                    $exception = [System.InvalidOperationException]::new((Protect-CgrDiagnosticText -Text $message))
                     $errorRecord = [System.Management.Automation.ErrorRecord]::new($exception, 'SnapshotReleaseTagStateChangedSincePlanning', [System.Management.Automation.ErrorCategory]::InvalidResult, $tagName)
                     $PSCmdlet.ThrowTerminatingError($errorRecord)
                 }
@@ -168,7 +168,7 @@ function Copy-CgrRepositorySnapshot {
             if ($fetchCheckpointResult.ExitCode -ne 0) {
                 Send-CgrActivityEvent -Name 'PublishSnapshot' -State Failed -Message "Publish clean Snapshot to '$($DestinationRepository.FullName)'"
                 $message = "Git failed to fetch reviewed Snapshot checkpoint source commit '$reviewedSourceCommitSha'. $($fetchCheckpointResult.ErrorText)"
-                $exception = [System.InvalidOperationException]::new($message.Trim())
+                $exception = [System.InvalidOperationException]::new((Protect-CgrDiagnosticText -Text $message.Trim()))
                 $errorRecord = [System.Management.Automation.ErrorRecord]::new($exception, 'SnapshotReleaseCheckpointFetchFailed', [System.Management.Automation.ErrorCategory]::ReadError, $reviewedSourceCommitSha)
                 $PSCmdlet.ThrowTerminatingError($errorRecord)
             }
@@ -176,14 +176,14 @@ function Copy-CgrRepositorySnapshot {
             $checkpointTreeResult = Invoke-CgrNativeCommand -FilePath 'git' -ArgumentList @('-C', $sourcePath, 'rev-parse', "$reviewedSourceCommitSha^{tree}")
             if ($checkpointTreeResult.ExitCode -ne 0) {
                 $message = "Git failed to read the fetched tree for reviewed Snapshot checkpoint '$reviewedSourceCommitSha'. $($checkpointTreeResult.ErrorText)"
-                $exception = [System.InvalidOperationException]::new($message.Trim())
+                $exception = [System.InvalidOperationException]::new((Protect-CgrDiagnosticText -Text $message.Trim()))
                 $errorRecord = [System.Management.Automation.ErrorRecord]::new($exception, 'SnapshotReleaseCheckpointTreeReadFailed', [System.Management.Automation.ErrorCategory]::InvalidData, $reviewedSourceCommitSha)
                 $PSCmdlet.ThrowTerminatingError($errorRecord)
             }
             $actualCheckpointTreeSha = [string] @($checkpointTreeResult.Output)[0]
             if ($actualCheckpointTreeSha -ne $reviewedSourceTreeSha) {
                 $message = "Reviewed Snapshot checkpoint source commit '$reviewedSourceCommitSha' no longer resolves to planned tree '$reviewedSourceTreeSha'. Nothing was published."
-                $exception = [System.InvalidOperationException]::new($message)
+                $exception = [System.InvalidOperationException]::new((Protect-CgrDiagnosticText -Text $message))
                 $errorRecord = [System.Management.Automation.ErrorRecord]::new($exception, 'SnapshotReleaseCheckpointTreeMismatch', [System.Management.Automation.ErrorCategory]::InvalidResult, $reviewedSourceCommitSha)
                 $PSCmdlet.ThrowTerminatingError($errorRecord)
             }
@@ -198,7 +198,7 @@ function Copy-CgrRepositorySnapshot {
             if ($checkpointCommitResult.ExitCode -ne 0) {
                 Send-CgrActivityEvent -Name 'PublishSnapshot' -State Failed -Message "Publish clean Snapshot to '$($DestinationRepository.FullName)'"
                 $message = "Git failed to create Snapshot release checkpoint $checkpointOrder for '$($DestinationRepository.FullName)'. $($checkpointCommitResult.ErrorText)"
-                $exception = [System.InvalidOperationException]::new($message.Trim())
+                $exception = [System.InvalidOperationException]::new((Protect-CgrDiagnosticText -Text $message.Trim()))
                 $errorRecord = [System.Management.Automation.ErrorRecord]::new($exception, 'DestinationRepositorySnapshotCheckpointCommitFailed', [System.Management.Automation.ErrorCategory]::InvalidOperation, $DestinationRepository.FullName)
                 $PSCmdlet.ThrowTerminatingError($errorRecord)
             }
@@ -229,7 +229,7 @@ function Copy-CgrRepositorySnapshot {
             if ($currentStateCommitResult.ExitCode -ne 0) {
                 Send-CgrActivityEvent -Name 'PublishSnapshot' -State Failed -Message "Publish clean Snapshot to '$($DestinationRepository.FullName)'"
                 $message = "Git failed to create snapshot commit for '$($DestinationRepository.FullName)'. $($currentStateCommitResult.ErrorText)"
-                $exception = [System.InvalidOperationException]::new($message.Trim())
+                $exception = [System.InvalidOperationException]::new((Protect-CgrDiagnosticText -Text $message.Trim()))
                 $errorRecord = [System.Management.Automation.ErrorRecord]::new($exception, 'DestinationRepositorySnapshotCommitFailed', [System.Management.Automation.ErrorCategory]::InvalidOperation, $DestinationRepository.FullName)
                 $PSCmdlet.ThrowTerminatingError($errorRecord)
             }
@@ -261,7 +261,7 @@ function Copy-CgrRepositorySnapshot {
                 })
             if ($generatedCheckpoint.Count -ne 1) {
                 $message = "Reviewed Snapshot release tag '$tagName' could not be mapped to exactly one generated destination checkpoint commit. Nothing was published."
-                $exception = [System.InvalidOperationException]::new($message)
+                $exception = [System.InvalidOperationException]::new((Protect-CgrDiagnosticText -Text $message))
                 $errorRecord = [System.Management.Automation.ErrorRecord]::new($exception, 'SnapshotReleaseTagDestinationMappingInvalid', [System.Management.Automation.ErrorCategory]::InvalidData, $tagName)
                 $PSCmdlet.ThrowTerminatingError($errorRecord)
             }
@@ -294,7 +294,7 @@ function Copy-CgrRepositorySnapshot {
         if ($pushResult.ExitCode -ne 0) {
             Send-CgrActivityEvent -Name 'PublishSnapshot' -State Failed -Message "Publish clean Snapshot to '$($DestinationRepository.FullName)'"
             $message = "Git failed to push snapshot history and reviewed release tags to '$($DestinationRepository.FullName)'. $($pushResult.ErrorText)"
-            $exception = [System.InvalidOperationException]::new($message.Trim())
+            $exception = [System.InvalidOperationException]::new((Protect-CgrDiagnosticText -Text $message.Trim()))
             $errorRecord = [System.Management.Automation.ErrorRecord]::new($exception, 'DestinationRepositorySnapshotPushFailed', [System.Management.Automation.ErrorCategory]::InvalidOperation, $DestinationRepository.FullName)
             $PSCmdlet.ThrowTerminatingError($errorRecord)
         }
@@ -306,7 +306,7 @@ function Copy-CgrRepositorySnapshot {
         if ($remoteRefResult.ExitCode -ne 0) {
             Send-CgrActivityEvent -Name 'PublishSnapshot' -State Failed -Message "Publish clean Snapshot to '$($DestinationRepository.FullName)'"
             $message = "Git failed to verify destination branch '$BranchName' for '$($DestinationRepository.FullName)'. $($remoteRefResult.ErrorText)"
-            $exception = [System.InvalidOperationException]::new($message.Trim())
+            $exception = [System.InvalidOperationException]::new((Protect-CgrDiagnosticText -Text $message.Trim()))
             $errorRecord = [System.Management.Automation.ErrorRecord]::new($exception, 'DestinationRepositorySnapshotVerifyFailed', [System.Management.Automation.ErrorCategory]::InvalidOperation, $DestinationRepository.FullName)
             $PSCmdlet.ThrowTerminatingError($errorRecord)
         }
@@ -315,7 +315,7 @@ function Copy-CgrRepositorySnapshot {
         if ($remoteRef -notmatch [regex]::Escape($commitSha)) {
             Send-CgrActivityEvent -Name 'PublishSnapshot' -State Failed -Message "Publish clean Snapshot to '$($DestinationRepository.FullName)'"
             $message = "Destination branch '$BranchName' does not reference snapshot commit '$commitSha'."
-            $exception = [System.InvalidOperationException]::new($message)
+            $exception = [System.InvalidOperationException]::new((Protect-CgrDiagnosticText -Text $message))
             $errorRecord = [System.Management.Automation.ErrorRecord]::new($exception, 'DestinationRepositorySnapshotVerifyMismatch', [System.Management.Automation.ErrorCategory]::InvalidData, $DestinationRepository.FullName)
             $PSCmdlet.ThrowTerminatingError($errorRecord)
         }

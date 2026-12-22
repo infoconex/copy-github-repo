@@ -18,7 +18,7 @@ function Invoke-CgrApprovedFullHistoryVerification {
         $cloneResult = Invoke-CgrGitCommand -HostName $DestinationRepository.HostName -ArgumentList @('clone', '--bare', $DestinationRepository.CloneUrl, $destinationPath)
         if ($cloneResult.ExitCode -ne 0) {
             $message = "Git failed to clone destination '$($DestinationRepository.FullName)' for FullHistory verification. $($cloneResult.ErrorText)"
-            $exception = [System.InvalidOperationException]::new($message.Trim())
+            $exception = [System.InvalidOperationException]::new((Protect-CgrDiagnosticText -Text $message.Trim()))
             $errorRecord = [System.Management.Automation.ErrorRecord]::new($exception, 'FullHistoryVerificationDestinationCloneFailed', [System.Management.Automation.ErrorCategory]::InvalidOperation, $DestinationRepository.FullName)
             $PSCmdlet.ThrowTerminatingError($errorRecord)
         }
@@ -26,7 +26,7 @@ function Invoke-CgrApprovedFullHistoryVerification {
         $lfsResult = Invoke-CgrGitCommand -HostName $DestinationRepository.HostName -ArgumentList @('-C', $destinationPath, 'lfs', 'fetch', '--all', 'origin')
         if ($lfsResult.ExitCode -ne 0) {
             $message = "Git LFS failed to verify reachable objects in '$($DestinationRepository.FullName)'. $($lfsResult.ErrorText)"
-            $exception = [System.InvalidOperationException]::new($message.Trim())
+            $exception = [System.InvalidOperationException]::new((Protect-CgrDiagnosticText -Text $message.Trim()))
             $errorRecord = [System.Management.Automation.ErrorRecord]::new($exception, 'FullHistoryVerificationDestinationGitLfsFetchFailed', [System.Management.Automation.ErrorCategory]::InvalidOperation, $DestinationRepository.FullName)
             $PSCmdlet.ThrowTerminatingError($errorRecord)
         }
@@ -37,7 +37,7 @@ function Invoke-CgrApprovedFullHistoryVerification {
         foreach ($command in @($refsResult, $commitCountResult, $branchesResult)) {
             if ($command.ExitCode -ne 0) {
                 $message = "Git failed while verifying FullHistory destination '$($DestinationRepository.FullName)'. $($command.ErrorText)"
-                $exception = [System.InvalidOperationException]::new($message.Trim())
+                $exception = [System.InvalidOperationException]::new((Protect-CgrDiagnosticText -Text $message.Trim()))
                 $errorRecord = [System.Management.Automation.ErrorRecord]::new($exception, 'FullHistoryVerificationDestinationReadFailed', [System.Management.Automation.ErrorCategory]::InvalidOperation, $DestinationRepository.FullName)
                 $PSCmdlet.ThrowTerminatingError($errorRecord)
             }
@@ -49,7 +49,7 @@ function Invoke-CgrApprovedFullHistoryVerification {
             $treeResult = Invoke-CgrNativeCommand -FilePath 'git' -ArgumentList @('-C', $destinationPath, 'rev-parse', "$branch^{tree}")
             if ($treeResult.ExitCode -ne 0) {
                 $message = "Git failed to read destination branch-tip tree '$branch' during FullHistory verification."
-                $exception = [System.InvalidOperationException]::new($message)
+                $exception = [System.InvalidOperationException]::new((Protect-CgrDiagnosticText -Text $message))
                 $errorRecord = [System.Management.Automation.ErrorRecord]::new($exception, 'FullHistoryVerificationBranchTreeReadFailed', [System.Management.Automation.ErrorCategory]::InvalidOperation, $branch)
                 $PSCmdlet.ThrowTerminatingError($errorRecord)
             }

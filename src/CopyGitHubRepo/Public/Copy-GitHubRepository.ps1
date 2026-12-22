@@ -342,7 +342,7 @@ function Copy-GitHubRepository {
             }
         }
         'ExistingDestinationReplacement' {
-            "Preserve existing destination '$target' as '$($plan.ArchiveRepository)', create a fresh replacement, and copy the approved $($plan.ContentMode) state"
+            "Preserve existing destination '$target' (repository ID $($plan.DestinationState.RepositoryId)) as '$($plan.ArchiveRepository)', create a fresh replacement, and copy the approved $($plan.ContentMode) state"
         }
         default {
             if ($plan.ContentMode -eq 'FullHistory') {
@@ -352,6 +352,10 @@ function Copy-GitHubRepository {
                 "Create '$target' and publish the approved Snapshot state"
             }
         }
+    }
+
+    if ($plan.Mode -eq 'ExistingDestinationReplacement') {
+        Write-Information -MessageData "Approved destination: $($plan.DestinationRepository); repository ID: $($plan.DestinationState.RepositoryId); node ID: $($plan.DestinationState.RepositoryNodeId); archive: $($plan.ArchiveRepository)" -InformationAction Continue
     }
 
     if (-not $PSCmdlet.ShouldProcess($target, $action)) { return $plan }

@@ -44,6 +44,7 @@ Describe 'Approved repository copy source state' {
                 SourceRepository = 'infoconex/source'
                 DestinationRepository = 'infoconex/destination'
                 ArchiveRepository = 'infoconex/destination-archive'
+                DestinationState = [pscustomobject] @{ Repository = 'infoconex/destination'; RepositoryId = 20L; RepositoryNodeId = 'R_destination'; ArchiveRepository = 'infoconex/destination-archive' }
                 DestinationVisibility = 'private'
                 SourceState = [pscustomobject] @{ Repository = 'infoconex/source'; RepositoryId = 10L; RepositoryNodeId = 'R_source'; ContentMode = 'Snapshot' }
             }

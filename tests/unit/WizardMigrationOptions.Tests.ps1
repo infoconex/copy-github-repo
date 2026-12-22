@@ -113,6 +113,7 @@ Describe 'Wizard repository copy options' {
             $expected = "DESTINATION=infoconex/destination;ARCHIVE=infoconex/$archiveName;REPLACEMENT=infoconex/destination"
             $plan = [pscustomobject] @{
                 Mode = 'ExistingDestinationReplacement'; SourceRepository = 'infoconex/source'; DestinationRepository = 'infoconex/destination'; ArchiveRepository = "infoconex/$archiveName"
+                DestinationState = [pscustomobject] @{ Repository = 'infoconex/destination'; RepositoryId = 20L; RepositoryNodeId = 'R_original'; ArchiveRepository = "infoconex/$archiveName" }
                 ContentMode = 'Snapshot'; IncludeReleases = $false; CommitMessage = 'Initial repository commit'; DestinationVisibility = 'public'
                 SourceState = [pscustomobject] @{ ContentMode = 'Snapshot'; CommitSha = 'source-commit'; TreeSha = 'source-tree'; DefaultBranch = 'main' }
                 Steps = @([pscustomobject] @{ Description = 'Rename existing destination to archive.' }, [pscustomobject] @{ Description = 'Create fresh replacement.' })
@@ -137,6 +138,8 @@ Describe 'Wizard repository copy options' {
 
             Invoke-CgrRepositoryCopyWizard -HostName github.com -ExecutionGuard { $true } | Out-Null
 
+            Should -Invoke Write-CgrWizardMessage -Times 1 -Exactly -ParameterFilter { $Message -match 'Approved destination repository ID: 20' }
+            Should -Invoke Write-CgrWizardMessage -Times 1 -Exactly -ParameterFilter { $Message -match 'Approved destination node ID: R_original' }
             Should -Invoke Copy-GitHubRepository -Times 1 -Exactly -ParameterFilter { $PlanOnly -and $ExistingDestinationArchiveName -eq $archiveName -and -not $IncludeReleases }
             Should -Invoke Invoke-CgrApprovedMigrationPlan -Times 1 -Exactly -ParameterFilter {
                 $Plan.ArchiveRepository -eq "infoconex/$archiveName" -and $ExistingDestinationConfirmation -ceq $expected

@@ -377,6 +377,11 @@ function Invoke-CgrRepositoryCopyWizard {
                 Write-CgrWizardMessage -Message 'Repository copy plan' -Style Heading
                 Write-CgrWizardMessage -Message ('  Source: {0}' -f $plan.SourceRepository) -Style Value
                 Write-CgrWizardMessage -Message ('  Destination: {0}' -f $plan.DestinationRepository) -Style Value
+                $destinationState = Get-CgrObjectProperty -InputObject $plan -Name 'DestinationState'
+                if ($destinationState) {
+                    Write-CgrWizardMessage -Message ('  Approved destination repository ID: {0}' -f $destinationState.RepositoryId) -Style Value
+                    Write-CgrWizardMessage -Message ('  Approved destination node ID: {0}' -f $destinationState.RepositoryNodeId) -Style Hint
+                }
                 Write-CgrWizardMessage -Message ('  Content mode: {0}' -f $plan.ContentMode)
                 if ($plan.ContentMode -eq 'Snapshot') {
                     if ($plan.IncludeReleases) {
@@ -602,7 +607,7 @@ function Invoke-CgrRepositoryCopyWizard {
                 }
                 catch {
                     $errorId = ([string] $_.FullyQualifiedErrorId).Split(',', 2)[0]
-                    if ($errorId -eq 'SourceStateChangedSincePlanning') {
+                    if ($errorId -in @('SourceStateChangedSincePlanning', 'DestinationStateChangedSincePlanning', 'ApprovedDestinationStateMissing')) {
                         Write-CgrWizardMessage -Message $_.Exception.Message -Status Warning
                         Write-CgrWizardMessage -Message 'A new plan will be created for review. No GitHub mutation was performed from the stale plan.' -Style Hint
                         $sameNameConfirmation = $null

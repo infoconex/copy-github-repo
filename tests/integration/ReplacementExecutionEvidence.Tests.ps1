@@ -15,6 +15,7 @@ Describe 'Existing-destination replacement execution evidence' {
                 DestinationVisibility = 'private'
                 ContentMode = 'Snapshot'
                 SourceState = $sourceState
+                DestinationState = [pscustomobject] @{ Repository = 'infoconex/destination'; RepositoryId = 20L; RepositoryNodeId = 'R_original'; ArchiveRepository = 'infoconex/destination-archive' }
             }
             $source = [pscustomobject] @{ FullName = 'infoconex/source'; Id = 10L }
             $existing = [pscustomobject] @{ FullName = 'infoconex/destination'; Id = 20L; NodeId = 'R_original' }
@@ -22,6 +23,8 @@ Describe 'Existing-destination replacement execution evidence' {
             $script:replacementFixture = [pscustomobject] @{ FullName = 'infoconex/destination'; Id = 30L; NodeId = 'R_replacement' }
 
             Mock Assert-CgrApprovedSourceState { [pscustomobject] @{ DefaultBranch = 'main'; CommitSha = 'source-commit'; TreeSha = 'source-tree' } }
+            Mock Test-CgrGitHubRepositoryExistence { $false }
+            Mock Get-CgrRepository { [pscustomobject] @{ FullName = 'infoconex/destination'; Id = 20L; NodeId = 'R_original' } }
             Mock Rename-CgrGitHubRepository { $script:archiveFixture }
             Mock New-CgrGitHubRepository { $script:replacementFixture }
             Mock Invoke-CgrNewDestinationSnapshot {
@@ -71,10 +74,13 @@ Describe 'Existing-destination replacement execution evidence' {
                 DestinationVisibility = 'private'
                 ContentMode = 'Snapshot'
                 SourceState = [pscustomobject] @{ ContentMode = 'Snapshot'; Repository = 'infoconex/source'; DefaultBranch = 'main'; CommitSha = 'source-commit'; TreeSha = 'source-tree' }
+                DestinationState = [pscustomobject] @{ Repository = 'infoconex/destination'; RepositoryId = 20L; RepositoryNodeId = 'R_original'; ArchiveRepository = 'infoconex/archive' }
             }
             $source = [pscustomobject] @{ FullName = 'infoconex/source' }
             $existing = [pscustomobject] @{ FullName = 'infoconex/destination'; Id = 20L; NodeId = 'R_original' }
             Mock Assert-CgrApprovedSourceState { [pscustomobject] @{ DefaultBranch = 'main'; CommitSha = 'source-commit'; TreeSha = 'source-tree' } }
+            Mock Test-CgrGitHubRepositoryExistence { $false }
+            Mock Get-CgrRepository { [pscustomobject] @{ FullName = 'infoconex/destination'; Id = 20L; NodeId = 'R_original' } }
             Mock Rename-CgrGitHubRepository { [pscustomobject] @{ FullName = 'infoconex/archive'; Id = 21L; NodeId = 'R_other' } }
             Mock New-CgrGitHubRepository { throw 'must not create replacement' }
             Mock Write-CgrExistingDestinationRecoveryReport { 'recovery.json' }

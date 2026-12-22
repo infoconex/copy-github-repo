@@ -9,6 +9,8 @@ function New-CgrMigrationPlan {
     and produces the ordered steps for Snapshot or FullHistory execution. Planning
     itself does not perform the repository-copy mutation; the returned source-state
     evidence is later revalidated so execution fails closed if the source changes.
+    Existing-destination replacement also captures the destination's immutable ID,
+    available node ID, and reviewed archive intent before approval.
 
     Release planning captures the exact GitHub Releases selected for restoration,
     including tag targets and release asset metadata. Snapshot release planning also
@@ -99,6 +101,7 @@ function New-CgrMigrationPlan {
     $destinationExists = $false
     $isExistingDestinationReplacement = $false
     $archiveFullName = $null
+    $destinationState = $null
 
     if ($isSameNameReplacement) {
         if ([string]::IsNullOrWhiteSpace($ArchiveRepositoryName)) {
@@ -159,6 +162,21 @@ function New-CgrMigrationPlan {
                 $PSCmdlet.ThrowTerminatingError($errorRecord)
             }
 
+            $reviewedDestination = Get-CgrRepository -Repository $normalizedDestination -HostName $HostName
+            $destinationState = [pscustomobject] @{
+                PSTypeName = 'CopyGitHubRepo.ApprovedDestinationState'
+                Repository = $normalizedDestination
+                RepositoryId = Get-CgrObjectProperty -InputObject $reviewedDestination -Name 'Id'
+                RepositoryNodeId = Get-CgrObjectProperty -InputObject $reviewedDestination -Name 'NodeId'
+                ArchiveRepository = $archiveFullName
+            }
+            $identityPlan = [pscustomobject] @{
+                DestinationRepository = $normalizedDestination
+                ArchiveRepository = $archiveFullName
+                DestinationState = $destinationState
+                SourceState = [pscustomobject] @{ RepositoryId = (Get-CgrObjectProperty -InputObject $SourceRepository -Name 'Id') }
+            }
+            Assert-CgrApprovedDestinationState -Plan $identityPlan -Repository $reviewedDestination | Out-Null
             $isExistingDestinationReplacement = $true
         }
         elseif (-not [string]::IsNullOrWhiteSpace($ExistingDestinationArchiveName)) {
@@ -370,6 +388,7 @@ function New-CgrMigrationPlan {
         SourceState = $sourceState
         DestinationRepository = $normalizedDestination
         DestinationExistedBeforeMigration = [bool] $destinationExists
+        DestinationState = $destinationState
         ArchiveRepository = $archiveFullName
         ContentMode = $ContentMode
         DestinationVisibility = $DestinationVisibility

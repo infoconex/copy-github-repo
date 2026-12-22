@@ -42,12 +42,31 @@ function Invoke-CgrExistingDestinationReplacement {
     $replacement = $null
     $result = $null
     $failureStage = 'ValidateApprovedSourceState'
-    $originalRepositoryId = Get-CgrObjectProperty -InputObject $ExistingDestinationRepository -Name 'Id'
+    Assert-CgrApprovedDestinationState -Plan $Plan -Repository $ExistingDestinationRepository | Out-Null
+    $originalRepositoryId = [long] $Plan.DestinationState.RepositoryId
     $originalRepositoryNodeId = Get-CgrObjectProperty -InputObject $ExistingDestinationRepository -Name 'NodeId'
     $sourceState = Get-CgrObjectProperty -InputObject $Plan -Name 'SourceState'
 
     try {
         Assert-CgrApprovedSourceState -Repository $SourceRepository -SourceState $sourceState | Out-Null
+
+        $failureStage = 'ValidateApprovedDestinationState'
+        if (Test-CgrGitHubRepositoryExistence -Repository $Plan.ArchiveRepository -HostName $HostName) {
+            $message = "Archive repository '$($Plan.ArchiveRepository)' already exists. Recreate and review the plan before execution."
+            $errorRecord = [System.Management.Automation.ErrorRecord]::new(
+                [System.InvalidOperationException]::new($message),
+                'ExistingDestinationArchiveAlreadyExists',
+                [System.Management.Automation.ErrorCategory]::ResourceExists,
+                $Plan.ArchiveRepository
+            )
+            $PSCmdlet.ThrowTerminatingError($errorRecord)
+        }
+
+        # Re-read after source validation and archive collision checking, as close
+        # to the name-addressed rename as possible. Never adopt a substituted ID.
+        $ExistingDestinationRepository = Get-CgrRepository -Repository $Plan.DestinationRepository -HostName $HostName
+        Assert-CgrApprovedDestinationState -Plan $Plan -Repository $ExistingDestinationRepository | Out-Null
+        $originalRepositoryNodeId = Get-CgrObjectProperty -InputObject $ExistingDestinationRepository -Name 'NodeId'
 
         $failureStage = 'PreserveDestinationAsArchive'
         $archive = Rename-CgrGitHubRepository `
@@ -65,8 +84,8 @@ function Invoke-CgrExistingDestinationReplacement {
         $archiveRepositoryId = Get-CgrObjectProperty -InputObject $archive -Name 'Id'
         $archiveRepositoryNodeId = Get-CgrObjectProperty -InputObject $archive -Name 'NodeId'
         $idMatches = $null -ne $originalRepositoryId -and $archiveRepositoryId -eq $originalRepositoryId
-        $nodeIdMatches = $null -eq $originalRepositoryNodeId -or $null -eq $archiveRepositoryNodeId -or $archiveRepositoryNodeId -eq $originalRepositoryNodeId
-        if (-not $idMatches -or -not $nodeIdMatches) {
+        $nodeIdMatches = [string]::IsNullOrWhiteSpace([string] $originalRepositoryNodeId) -or $archiveRepositoryNodeId -ceq $originalRepositoryNodeId
+        if (-not $idMatches -or -not $nodeIdMatches -or $archive.FullName -ne $Plan.ArchiveRepository) {
             $message = "Archived destination '$($archive.FullName)' does not retain the immutable identity of the original destination. Replacement creation was stopped."
             $exception = [System.InvalidOperationException]::new($message)
             throw [System.Management.Automation.ErrorRecord]::new(
@@ -163,6 +182,7 @@ function Invoke-CgrExistingDestinationReplacement {
         return $result
     }
     catch {
+        if ($failureStage -eq 'ValidateApprovedDestinationState') { throw }
         $recoveryReportPath = $null
         try {
             $releasePreservation = if ($Plan.ContentMode -eq 'Snapshot' -and $replacement) {

@@ -24,6 +24,7 @@ InModuleScope CopyGitHubRepo {
                 SourceDefaultBranch = 'main'
                 SkipSettings = $true
                 SourceState = $script:recoverySourceState
+                DestinationState = [pscustomobject] @{ Repository = 'infoconex/destination'; RepositoryId = 20L; RepositoryNodeId = 'R_original'; ArchiveRepository = 'infoconex/archive' }
             }
             $script:recoverySource = [pscustomobject] @{ FullName = 'infoconex/source'; Id = 10L; NodeId = 'R_source' }
             $script:recoveryOriginal = [pscustomobject] @{ FullName = 'infoconex/destination'; Id = 20L; NodeId = 'R_original' }
@@ -31,6 +32,8 @@ InModuleScope CopyGitHubRepo {
             $script:recoveryReplacement = [pscustomobject] @{ FullName = 'infoconex/destination'; Id = 30L; NodeId = 'R_replacement' }
 
             Mock Assert-CgrApprovedSourceState { $true }
+            Mock Test-CgrGitHubRepositoryExistence { $false }
+            Mock Get-CgrRepository { $script:recoveryOriginal }
             Mock Rename-CgrGitHubRepository { $script:recoveryArchive }
             Mock New-CgrGitHubRepository { $script:recoveryReplacement }
             Mock Get-CgrSnapshotReleasePreservationEvidence { $null }

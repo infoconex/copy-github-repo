@@ -14,6 +14,7 @@ Describe 'Existing destination archive and replace planning' {
                 DefaultBranch = 'main'
             }
             Mock Test-CgrGitHubRepositoryExistence { param($Repository) $Repository -eq 'infoconex/destination' }
+            Mock Get-CgrRepository { [pscustomobject] @{ FullName = 'infoconex/destination'; Id = 20L; NodeId = 'R_original' } }
             Mock Get-CgrApprovedSourceState {
                 [pscustomobject] @{ ContentMode = 'Snapshot'; Repository = 'infoconex/source'; DefaultBranch = 'main'; CommitSha = 'source-commit'; TreeSha = 'source-tree' }
             }
@@ -31,6 +32,9 @@ Describe 'Existing destination archive and replace planning' {
             $plan.DestinationExistedBeforeMigration | Should -BeTrue
             $plan.ArchiveRepository | Should -Be 'infoconex/destination-archive-20260813-213700'
             $plan.SourceState.CommitSha | Should -Be 'source-commit'
+            $plan.DestinationState.RepositoryId | Should -Be 20
+            $plan.DestinationState.RepositoryNodeId | Should -Be 'R_original'
+            $plan.DestinationState.ArchiveRepository | Should -Be $plan.ArchiveRepository
             @($plan.Steps)[0].Name | Should -Be 'PreserveDestinationAsArchive'
             @($plan.Steps)[1].Name | Should -Be 'CreateReplacementRepository'
         }
@@ -87,9 +91,12 @@ Describe 'Existing destination archive and replace recovery' {
                 DestinationVisibility = 'public'
                 ContentMode = 'Snapshot'
                 SourceState = $sourceState
+                DestinationState = [pscustomobject] @{ Repository = 'infoconex/destination'; RepositoryId = 20L; RepositoryNodeId = $null; ArchiveRepository = 'infoconex/destination-archive' }
             }
 
             Mock Assert-CgrApprovedSourceState { [pscustomobject] @{ DefaultBranch = 'main'; CommitSha = 'source-commit'; TreeSha = 'source-tree' } }
+            Mock Test-CgrGitHubRepositoryExistence { $false }
+            Mock Get-CgrRepository { [pscustomobject] @{ FullName = 'infoconex/destination'; Id = 20L } }
             Mock Rename-CgrGitHubRepository { [pscustomobject] @{ FullName = 'infoconex/destination-archive'; Id = 20 } }
             Mock New-CgrGitHubRepository { [pscustomobject] @{ FullName = 'infoconex/destination'; Id = 30 } }
             Mock Invoke-CgrNewDestinationSnapshot { throw 'Synthetic copy failure.' }
@@ -201,6 +208,155 @@ Describe 'Local-only native Git commit failure fixture' {
             finally {
                 Remove-Item -LiteralPath $probeRoot -Recurse -Force -ErrorAction Stop
             }
+        }
+    }
+}
+
+InModuleScope CopyGitHubRepo {
+    Describe 'CGR-001 reviewed destination identity regression' {
+        BeforeEach {
+            $script:identitySource = [pscustomobject] @{ FullName = 'acme/source'; Owner = 'acme'; Visibility = 'private'; DefaultBranch = 'main'; Id = 10L; NodeId = 'R_source' }
+            $script:identityLive = [pscustomobject] @{ FullName = 'acme/destination'; Owner = 'acme'; Id = 1001L; NodeId = 'R_original' }
+            $script:identityArchiveOccupied = $false
+            $script:identityReadFailure = $false
+            Mock Invoke-CgrNativeCommand { throw 'Unexpected native command in destination identity test.' }
+            Mock Test-CgrGitHubRepositoryExistence {
+                param($Repository)
+                $Repository -eq 'acme/destination' -or ($Repository -eq 'acme/destination-archive' -and $script:identityArchiveOccupied)
+            }
+            Mock Get-CgrRepository {
+                if ($script:identityReadFailure) { throw 'Destination read unavailable.' }
+                $script:identityLive
+            }
+            Mock Get-CgrApprovedSourceState {
+                [pscustomobject] @{ Repository = 'acme/source'; RepositoryId = 10L; RepositoryNodeId = 'R_source'; DefaultBranch = 'main'; CommitSha = 'source-commit'; TreeSha = 'source-tree'; Refs = @(); BranchTrees = @(); GitLfsObjectsAvailable = $true }
+            }
+            Mock Assert-CgrApprovedSourceState {}
+            Mock Assert-CgrLocalResourcePreflight {}
+            Mock Rename-CgrGitHubRepository { throw 'Unexpected rename.' }
+            Mock New-CgrGitHubRepository { throw 'Unexpected creation.' }
+            Mock Invoke-CgrNewDestinationSnapshot { throw 'Unexpected Snapshot publication.' }
+            Mock Invoke-CgrNewDestinationFullHistory { throw 'Unexpected FullHistory publication.' }
+            Mock Write-CgrExistingDestinationRecoveryReport { 'mock-recovery.json' }
+            $script:identityConfirmation = 'DESTINATION=acme/destination;ARCHIVE=acme/destination-archive;REPLACEMENT=acme/destination'
+        }
+
+        It 'rejects <Case> after <ContentMode> approval before any rename, create, or publication' -ForEach @(
+            @{ Case = 'substitution'; ContentMode = 'Snapshot' }
+            @{ Case = 'substitution'; ContentMode = 'FullHistory' }
+            @{ Case = 'renamed'; ContentMode = 'Snapshot' }
+            @{ Case = 'transferred'; ContentMode = 'FullHistory' }
+            @{ Case = 'node mismatch'; ContentMode = 'Snapshot' }
+            @{ Case = 'missing observed node'; ContentMode = 'FullHistory' }
+            @{ Case = 'missing observed ID'; ContentMode = 'Snapshot' }
+            @{ Case = 'missing approved evidence'; ContentMode = 'FullHistory' }
+            @{ Case = 'archive intent mismatch'; ContentMode = 'Snapshot' }
+            @{ Case = 'unavailable destination'; ContentMode = 'FullHistory' }
+            @{ Case = 'archive collision'; ContentMode = 'Snapshot' }
+        ) {
+            $plan = New-CgrMigrationPlan -SourceRepository $script:identitySource -DestinationRepository acme/destination -ContentMode $ContentMode -DestinationVisibility private -ExistingDestinationArchiveName destination-archive -CommitMessage 'Initial repository commit' -SkipSettings -PlanOnly
+            switch ($Case) {
+                'substitution' { $script:identityLive.Id = 2002L; $script:identityLive.NodeId = 'R_substitute' }
+                'renamed' { $script:identityLive.FullName = 'acme/renamed' }
+                'transferred' { $script:identityLive.FullName = 'other/destination'; $script:identityLive.Owner = 'other' }
+                'node mismatch' { $script:identityLive.NodeId = 'r_original' }
+                'missing observed node' { $script:identityLive.NodeId = $null }
+                'missing observed ID' { $script:identityLive.Id = $null }
+                'missing approved evidence' { $plan.PSObject.Properties.Remove('DestinationState') }
+                'archive intent mismatch' { $plan.DestinationState.ArchiveRepository = 'acme/other-archive' }
+                'unavailable destination' { $script:identityReadFailure = $true }
+                'archive collision' { $script:identityArchiveOccupied = $true }
+            }
+
+            $failure = $null
+            try { Invoke-CgrApprovedMigrationPlan -Plan $plan -SourceRepository $script:identitySource -ExistingDestinationConfirmation $script:identityConfirmation | Out-Null }
+            catch { $failure = $_ }
+
+            # On the baseline the substitution case reaches Rename.
+            Should -Invoke Rename-CgrGitHubRepository -Times 0 -Exactly
+            Should -Invoke New-CgrGitHubRepository -Times 0 -Exactly
+            Should -Invoke Invoke-CgrNewDestinationSnapshot -Times 0 -Exactly
+            Should -Invoke Invoke-CgrNewDestinationFullHistory -Times 0 -Exactly
+            Should -Invoke Invoke-CgrNativeCommand -Times 0 -Exactly
+            $failure | Should -Not -BeNullOrEmpty
+            if ($Case -in @('missing approved evidence', 'archive intent mismatch')) {
+                $failure.FullyQualifiedErrorId | Should -Match '^ApprovedDestinationStateMissing(?:,|$)'
+            }
+            elseif ($Case -eq 'archive collision') {
+                $failure.FullyQualifiedErrorId | Should -Match '^ExistingDestinationArchiveAlreadyExists(?:,|$)'
+            }
+            elseif ($Case -ne 'unavailable destination') {
+                $failure.FullyQualifiedErrorId | Should -Match '^DestinationStateChangedSincePlanning(?:,|$)'
+            }
+        }
+
+        It 'fails closed when the destination changes between initial execution read and final pre-rename read' {
+            $plan = New-CgrMigrationPlan -SourceRepository $script:identitySource -DestinationRepository acme/destination -ContentMode Snapshot -DestinationVisibility private -ExistingDestinationArchiveName destination-archive -CommitMessage 'Initial repository commit' -SkipSettings -PlanOnly
+            $script:identityExecutionReads = 0
+            Mock Get-CgrRepository {
+                $script:identityExecutionReads++
+                if ($script:identityExecutionReads -eq 1) { return $script:identityLive }
+                [pscustomobject] @{ FullName = 'acme/destination'; Id = 2002L; NodeId = 'R_substitute' }
+            }
+            { Invoke-CgrApprovedMigrationPlan -Plan $plan -SourceRepository $script:identitySource -ExistingDestinationConfirmation $script:identityConfirmation } |
+                Should -Throw -ErrorId 'DestinationStateChangedSincePlanning,Assert-CgrApprovedDestinationState'
+            Should -Invoke Rename-CgrGitHubRepository -Times 0 -Exactly
+            Should -Invoke New-CgrGitHubRepository -Times 0 -Exactly
+            Should -Invoke Invoke-CgrNewDestinationSnapshot -Times 0 -Exactly
+        }
+
+        It 'rejects missing numeric destination identity during planning' {
+            $script:identityLive.Id = $null
+            { New-CgrMigrationPlan -SourceRepository $script:identitySource -DestinationRepository acme/destination -ContentMode Snapshot -DestinationVisibility private -ExistingDestinationArchiveName destination-archive -CommitMessage 'Initial repository commit' -SkipSettings -PlanOnly } |
+                Should -Throw -ErrorId 'ApprovedDestinationStateMissing,Assert-CgrApprovedDestinationState'
+            Should -Invoke Get-CgrApprovedSourceState -Times 0 -Exactly
+            Should -Invoke Rename-CgrGitHubRepository -Times 0 -Exactly
+        }
+
+        It 'carries the reviewed identity through unchanged <ContentMode> execution' -ForEach @(
+            @{ ContentMode = 'Snapshot'; NodeId = 'R_original' }
+            @{ ContentMode = 'FullHistory'; NodeId = 'R_original' }
+            @{ ContentMode = 'Snapshot'; NodeId = $null }
+        ) {
+            $script:identityLive.NodeId = $NodeId
+            $plan = New-CgrMigrationPlan -SourceRepository $script:identitySource -DestinationRepository acme/destination -ContentMode $ContentMode -DestinationVisibility private -ExistingDestinationArchiveName destination-archive -CommitMessage 'Initial repository commit' -SkipSettings -PlanOnly
+            $plan.DestinationState.Repository | Should -Be 'acme/destination'
+            $plan.DestinationState.RepositoryId | Should -Be 1001
+            $plan.DestinationState.RepositoryNodeId | Should -Be $NodeId
+            $plan.DestinationState.ArchiveRepository | Should -Be 'acme/destination-archive'
+            (Format-CgrMigrationPlan -Plan $plan -Format Json | ConvertFrom-Json).DestinationState.RepositoryId | Should -Be 1001
+            Format-CgrMigrationPlan -Plan $plan -Format Markdown | Should -Match 'Approved Destination Identity'
+            Format-CgrMigrationPlan -Plan $plan -Format Markdown | Should -Match 'Repository ID \| 1001'
+            Mock Rename-CgrGitHubRepository { [pscustomobject] @{ FullName = 'acme/destination-archive'; Id = 1001L; NodeId = $script:identityLive.NodeId } }
+            Mock New-CgrGitHubRepository { [pscustomobject] @{ FullName = 'acme/destination'; Id = 3003L; NodeId = 'R_replacement' } }
+            Mock Invoke-CgrNewDestinationSnapshot { [pscustomobject] @{ IsVerified = $true; CompletedSteps = @() } }
+            Mock Invoke-CgrNewDestinationFullHistory { [pscustomobject] @{ IsVerified = $true; CompletedSteps = @() } }
+            $result = Invoke-CgrApprovedMigrationPlan -Plan $plan -SourceRepository $script:identitySource -ExistingDestinationConfirmation $script:identityConfirmation
+            $result.OriginalDestinationRepositoryId | Should -Be 1001
+            $result.ArchiveRepositoryId | Should -Be 1001
+            $result.ReplacementDestinationRepositoryId | Should -Be 3003
+            $result.ArchivedOriginalIdentityPreserved | Should -BeTrue
+            $result.ReplacementHasDistinctIdentity | Should -BeTrue
+            Should -Invoke Rename-CgrGitHubRepository -Times 1 -Exactly -ParameterFilter { $SourceRepository.Id -eq 1001L -and $ArchiveRepository -eq 'acme/destination-archive' }
+            Should -Invoke New-CgrGitHubRepository -Times 1 -Exactly
+            if ($ContentMode -eq 'Snapshot') {
+                Should -Invoke Invoke-CgrNewDestinationSnapshot -Times 1 -Exactly
+                Should -Invoke Invoke-CgrNewDestinationFullHistory -Times 0 -Exactly
+            }
+            else {
+                Should -Invoke Invoke-CgrNewDestinationFullHistory -Times 1 -Exactly
+                Should -Invoke Invoke-CgrNewDestinationSnapshot -Times 0 -Exactly
+            }
+        }
+
+        It 'stops replacement creation when archive readback loses a reviewed node ID' {
+            $plan = New-CgrMigrationPlan -SourceRepository $script:identitySource -DestinationRepository acme/destination -ContentMode Snapshot -DestinationVisibility private -ExistingDestinationArchiveName destination-archive -CommitMessage 'Initial repository commit' -SkipSettings -PlanOnly
+            Mock Rename-CgrGitHubRepository { [pscustomobject] @{ FullName = 'acme/destination-archive'; Id = 1001L; NodeId = $null } }
+            { Invoke-CgrApprovedMigrationPlan -Plan $plan -SourceRepository $script:identitySource -ExistingDestinationConfirmation $script:identityConfirmation } |
+                Should -Throw -ErrorId 'ArchivedDestinationIdentityMismatch'
+            Should -Invoke New-CgrGitHubRepository -Times 0 -Exactly
+            Should -Invoke Invoke-CgrNewDestinationSnapshot -Times 0 -Exactly
+            Should -Invoke Write-CgrExistingDestinationRecoveryReport -Times 1 -Exactly
         }
     }
 }

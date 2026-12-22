@@ -244,6 +244,8 @@ This evidence does not add provenance marker files, extra provenance tags, notes
 
 Same-name replacement and explicit existing-destination replacement preserve the prior repository under an unused archive name before creating the fresh replacement. Exact typed confirmation is required. Neither `-Force` nor `-Confirm:$false` bypasses replacement identity safeguards.
 
+For a different existing destination, the reviewed plan includes `DestinationState` (repository name, numeric ID, available node ID, and archive name). Execution rejects missing or changed identity evidence and archive collisions before mutation, including when the same name now resolves to a different repository. A new plan must be reviewed. GitHub's name-addressed REST rename and the final identity check are separate requests, not an atomic compare-and-rename operation; avoid concurrent repository administration. Archive readback verifies identity before replacement creation.
+
 For requested release preservation, same-name replacement reads the approved release/tag state from the archived original after rename and requires it to match the reviewed plan. Snapshot then constructs new checkpoint history in the replacement; FullHistory preserves the archived original history/tag targets.
 
 For requested Pages restoration with a custom domain, the archived repository's immutable identity and exact reviewed domain binding are verified before the binding is released. The replacement claims the same reviewed domain only after that release is verified. External DNS remains untouched, and partial handoff state is retained for recovery.

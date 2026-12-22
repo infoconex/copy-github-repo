@@ -44,7 +44,7 @@ function Copy-CgrApprovedGitHubRelease {
                 [string]::IsNullOrWhiteSpace($targetCommitSha) -or
                 $expectedDestinationTagTargets.ContainsKey($targetTagName)) {
                 $message = 'Approved destination release-tag target evidence is incomplete or ambiguous. Recreate and review the migration plan before execution.'
-                $exception = [System.InvalidOperationException]::new($message)
+                $exception = [System.InvalidOperationException]::new((Protect-CgrDiagnosticText -Text $message))
                 $errorRecord = [System.Management.Automation.ErrorRecord]::new(
                     $exception,
                     'ApprovedDestinationReleaseTagTargetsInvalid',
@@ -60,7 +60,7 @@ function Copy-CgrApprovedGitHubRelease {
         if ($expectedDestinationTagTargets.Count -ne $approvedTagNames.Count -or
             @($approvedTagNames | Where-Object { -not $expectedDestinationTagTargets.ContainsKey($_) }).Count -gt 0) {
             $message = 'Approved destination release-tag target evidence does not match the exact reviewed release selection. Release restoration was not attempted.'
-            $exception = [System.InvalidOperationException]::new($message)
+            $exception = [System.InvalidOperationException]::new((Protect-CgrDiagnosticText -Text $message))
             $errorRecord = [System.Management.Automation.ErrorRecord]::new(
                 $exception,
                 'ApprovedDestinationReleaseTagTargetsMismatch',
@@ -96,7 +96,7 @@ function Copy-CgrApprovedGitHubRelease {
             if ($sourceReleaseResult.ExitCode -ne 0) {
                 $diagnostic = Protect-CgrDiagnosticText -Text ([string] $sourceReleaseResult.ErrorText)
                 $message = "Approved source release '$tagName' is no longer available. Recreate and review the migration plan before execution. $diagnostic"
-                $exception = [System.InvalidOperationException]::new($message.Trim())
+                $exception = [System.InvalidOperationException]::new((Protect-CgrDiagnosticText -Text $message.Trim()))
                 $errorRecord = [System.Management.Automation.ErrorRecord]::new(
                     $exception,
                     'SourceReleaseStateChangedSincePlanning',
@@ -118,7 +118,7 @@ function Copy-CgrApprovedGitHubRelease {
             )
             if ($sourceCommitResult.ExitCode -ne 0 -or $destinationCommitResult.ExitCode -ne 0) {
                 $message = "Approved release tag '$tagName' must resolve in both source and destination before release restoration."
-                $exception = [System.InvalidOperationException]::new($message)
+                $exception = [System.InvalidOperationException]::new((Protect-CgrDiagnosticText -Text $message))
                 $errorRecord = [System.Management.Automation.ErrorRecord]::new($exception, 'GitHubReleaseTagResolutionFailed', [System.Management.Automation.ErrorCategory]::InvalidResult, $tagName)
                 $PSCmdlet.ThrowTerminatingError($errorRecord)
             }
@@ -161,7 +161,7 @@ function Copy-CgrApprovedGitHubRelease {
 
             if ($stateChanged) {
                 $message = "Approved source release '$tagName' changed after planning. Recreate and review the migration plan before execution."
-                $exception = [System.InvalidOperationException]::new($message)
+                $exception = [System.InvalidOperationException]::new((Protect-CgrDiagnosticText -Text $message))
                 $errorRecord = [System.Management.Automation.ErrorRecord]::new(
                     $exception,
                     'SourceReleaseStateChangedSincePlanning',
@@ -179,7 +179,7 @@ function Copy-CgrApprovedGitHubRelease {
             }
             if ($destinationCommitSha -ne $expectedDestinationCommitSha) {
                 $message = "Destination release tag '$tagName' resolves to '$destinationCommitSha' instead of approved destination commit '$expectedDestinationCommitSha'."
-                $exception = [System.InvalidOperationException]::new($message)
+                $exception = [System.InvalidOperationException]::new((Protect-CgrDiagnosticText -Text $message))
                 $errorRecord = [System.Management.Automation.ErrorRecord]::new($exception, 'GitHubReleaseTagTargetMismatch', [System.Management.Automation.ErrorCategory]::InvalidResult, $tagName)
                 $PSCmdlet.ThrowTerminatingError($errorRecord)
             }
@@ -190,14 +190,14 @@ function Copy-CgrApprovedGitHubRelease {
             )
             if ($existingReleaseResult.ExitCode -eq 0) {
                 $message = "Destination '$($DestinationRepository.FullName)' already contains a GitHub Release for tag '$tagName'. The tool will not overwrite it."
-                $exception = [System.InvalidOperationException]::new($message)
+                $exception = [System.InvalidOperationException]::new((Protect-CgrDiagnosticText -Text $message))
                 $errorRecord = [System.Management.Automation.ErrorRecord]::new($exception, 'DestinationGitHubReleaseAlreadyExists', [System.Management.Automation.ErrorCategory]::ResourceExists, $tagName)
                 $PSCmdlet.ThrowTerminatingError($errorRecord)
             }
             if ([string] $existingReleaseResult.ErrorText -notmatch '(?i)404|not found') {
                 $diagnostic = Protect-CgrDiagnosticText -Text ([string] $existingReleaseResult.ErrorText)
                 $message = "Unable to determine whether destination '$($DestinationRepository.FullName)' already contains a GitHub Release for tag '$tagName'. Release creation was not attempted. $diagnostic"
-                $exception = [System.InvalidOperationException]::new($message.Trim())
+                $exception = [System.InvalidOperationException]::new((Protect-CgrDiagnosticText -Text $message.Trim()))
                 $errorRecord = [System.Management.Automation.ErrorRecord]::new($exception, 'DestinationGitHubReleaseReadFailed', [System.Management.Automation.ErrorCategory]::ReadError, $tagName)
                 $PSCmdlet.ThrowTerminatingError($errorRecord)
             }
@@ -213,7 +213,7 @@ function Copy-CgrApprovedGitHubRelease {
                 if ($downloadResult.ExitCode -ne 0) {
                     $diagnostic = Protect-CgrDiagnosticText -Text ([string] $downloadResult.ErrorText)
                     $message = "GitHub CLI failed to download approved assets for release '$tagName'. $diagnostic"
-                    $exception = [System.InvalidOperationException]::new($message.Trim())
+                    $exception = [System.InvalidOperationException]::new((Protect-CgrDiagnosticText -Text $message.Trim()))
                     $errorRecord = [System.Management.Automation.ErrorRecord]::new($exception, 'SourceGitHubReleaseAssetDownloadFailed', [System.Management.Automation.ErrorCategory]::ReadError, $tagName)
                     $PSCmdlet.ThrowTerminatingError($errorRecord)
                 }
@@ -237,7 +237,7 @@ function Copy-CgrApprovedGitHubRelease {
             if ($createResult.ExitCode -ne 0) {
                 $diagnostic = Protect-CgrDiagnosticText -Text ([string] $createResult.ErrorText)
                 $message = "GitHub CLI failed to create destination release '$tagName'. $diagnostic"
-                $exception = [System.InvalidOperationException]::new($message.Trim())
+                $exception = [System.InvalidOperationException]::new((Protect-CgrDiagnosticText -Text $message.Trim()))
                 $errorRecord = [System.Management.Automation.ErrorRecord]::new($exception, 'DestinationGitHubReleaseCreateFailed', [System.Management.Automation.ErrorCategory]::InvalidOperation, $tagName)
                 $PSCmdlet.ThrowTerminatingError($errorRecord)
             }
@@ -259,7 +259,7 @@ function Copy-CgrApprovedGitHubRelease {
                 if ($uploadResult.ExitCode -ne 0) {
                     $diagnostic = Protect-CgrDiagnosticText -Text ([string] $uploadResult.ErrorText)
                     $message = "GitHub CLI failed to upload assets for destination release '$tagName'. $diagnostic"
-                    $exception = [System.InvalidOperationException]::new($message.Trim())
+                    $exception = [System.InvalidOperationException]::new((Protect-CgrDiagnosticText -Text $message.Trim()))
                     $errorRecord = [System.Management.Automation.ErrorRecord]::new($exception, 'DestinationGitHubReleaseAssetUploadFailed', [System.Management.Automation.ErrorCategory]::InvalidOperation, $tagName)
                     $PSCmdlet.ThrowTerminatingError($errorRecord)
                 }
@@ -269,7 +269,7 @@ function Copy-CgrApprovedGitHubRelease {
             if ($destinationReleaseResult.ExitCode -ne 0) {
                 $diagnostic = Protect-CgrDiagnosticText -Text ([string] $destinationReleaseResult.ErrorText)
                 $message = "Unable to reload destination release '$tagName' for verification. $diagnostic"
-                $exception = [System.InvalidOperationException]::new($message.Trim())
+                $exception = [System.InvalidOperationException]::new((Protect-CgrDiagnosticText -Text $message.Trim()))
                 $errorRecord = [System.Management.Automation.ErrorRecord]::new($exception, 'DestinationGitHubReleaseVerificationReadFailed', [System.Management.Automation.ErrorCategory]::ReadError, $tagName)
                 $PSCmdlet.ThrowTerminatingError($errorRecord)
             }
@@ -293,7 +293,7 @@ function Copy-CgrApprovedGitHubRelease {
             }
             if ($mismatches.Count -gt 0) {
                 $message = "Destination GitHub Release verification failed for '$tagName': $($mismatches -join ', ')."
-                $exception = [System.InvalidOperationException]::new($message)
+                $exception = [System.InvalidOperationException]::new((Protect-CgrDiagnosticText -Text $message))
                 $errorRecord = [System.Management.Automation.ErrorRecord]::new($exception, 'DestinationGitHubReleaseVerificationFailed', [System.Management.Automation.ErrorCategory]::InvalidResult, $tagName)
                 $PSCmdlet.ThrowTerminatingError($errorRecord)
             }
@@ -318,7 +318,7 @@ function Copy-CgrApprovedGitHubRelease {
             if ($destinationLatestResult.ExitCode -ne 0) {
                 $diagnostic = Protect-CgrDiagnosticText -Text ([string] $destinationLatestResult.ErrorText)
                 $message = "Unable to verify destination latest-release designation for approved release '$approvedLatestTag'. $diagnostic"
-                $exception = [System.InvalidOperationException]::new($message.Trim())
+                $exception = [System.InvalidOperationException]::new((Protect-CgrDiagnosticText -Text $message.Trim()))
                 $errorRecord = [System.Management.Automation.ErrorRecord]::new($exception, 'DestinationGitHubLatestReleaseVerificationFailed', [System.Management.Automation.ErrorCategory]::InvalidResult, $approvedLatestTag)
                 $PSCmdlet.ThrowTerminatingError($errorRecord)
             }
@@ -327,7 +327,7 @@ function Copy-CgrApprovedGitHubRelease {
             $destinationLatest = $destinationLatestJson | ConvertFrom-Json -Depth 100
             if ([string] $destinationLatest.tag_name -ne $approvedLatestTag) {
                 $message = "Destination latest release is '$($destinationLatest.tag_name)' instead of approved source latest release '$approvedLatestTag'."
-                $exception = [System.InvalidOperationException]::new($message)
+                $exception = [System.InvalidOperationException]::new((Protect-CgrDiagnosticText -Text $message))
                 $errorRecord = [System.Management.Automation.ErrorRecord]::new($exception, 'DestinationGitHubLatestReleaseVerificationFailed', [System.Management.Automation.ErrorCategory]::InvalidResult, $approvedLatestTag)
                 $PSCmdlet.ThrowTerminatingError($errorRecord)
             }

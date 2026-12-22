@@ -18,14 +18,24 @@ function Protect-CgrRecoveryReportJson {
 
     process {
         $pattern = '(?<literal>"(?:[^"\\]|\\.)*")(?<key>\s*:)?'
+        $state = @{ SensitiveValue = $false }
         $evaluator = [System.Text.RegularExpressions.MatchEvaluator] {
-            param($match)
+            param($Match)
 
-            if ($match.Groups['key'].Success) { return $match.Value }
+            $literal = $Match.Groups['literal'].Value
+            if ($Match.Groups['key'].Success) {
+                $key = [System.Text.Json.JsonSerializer]::Deserialize[string]($literal)
+                $state.SensitiveValue = $key -in @('Authorization', 'Proxy-Authorization')
+                return $Match.Value
+            }
+            if ($state.SensitiveValue) {
+                $state.SensitiveValue = $false
+                return ConvertTo-Json -InputObject '[REDACTED]' -Compress
+            }
             # JSON strings may contain escaped quotes, slashes, or line breaks.
-            $value = [System.Text.Json.JsonSerializer]::Deserialize[string]($match.Groups['literal'].Value)
+            $value = [System.Text.Json.JsonSerializer]::Deserialize[string]($literal)
             $protected = Protect-CgrDiagnosticText -Text $value
-            if ($protected -ceq $value) { return $match.Value }
+            if ($protected -ceq $value) { return $Match.Value }
             return ConvertTo-Json -InputObject ([string] $protected) -Compress
         }
 

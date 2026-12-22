@@ -168,14 +168,14 @@ function Start-CopyGitHubRepositoryWizard {
         $errorId = ([string] $_.FullyQualifiedErrorId).Split(',', 2)[0]
         Write-CgrWizardMessage
         Write-CgrWizardMessage -Message 'Unable to continue' -Style Heading
-        Write-CgrWizardMessage -Message $_.Exception.Message -Status Error
+        Write-CgrWizardMessage -Message (Protect-CgrDiagnosticText -Exception $_.Exception) -Status Error
 
         [pscustomobject] @{
             PSTypeName = 'CopyGitHubRepo.WizardResult'
             Status = 'ApplicationError'
             MutatedGitHub = $false
             ErrorId = $errorId
-            Message = $_.Exception.Message
+            Message = Protect-CgrDiagnosticText -Exception $_.Exception
         }
     }
 }

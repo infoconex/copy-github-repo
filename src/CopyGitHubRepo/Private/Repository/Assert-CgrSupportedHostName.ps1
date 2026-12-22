@@ -11,7 +11,7 @@ function Assert-CgrSupportedHostName {
     }
 
     $message = "GitHub host '$HostName' is not supported in version 1. Only 'github.com' is supported. GitHub Enterprise support is reserved for a future release."
-    $exception = [System.NotSupportedException]::new($message)
+    $exception = [System.NotSupportedException]::new((Protect-CgrDiagnosticText -Text $message))
     $errorRecord = [System.Management.Automation.ErrorRecord]::new(
         $exception,
         'GitHubHostNotSupported',

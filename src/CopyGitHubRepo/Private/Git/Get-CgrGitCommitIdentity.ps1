@@ -100,7 +100,7 @@ function Get-CgrGitCommitIdentity {
     }
 
     $message = "Unable to determine a Git commit identity. Configure git user.name and user.email, or authenticate GitHub CLI for '$HostName'."
-    $exception = [System.InvalidOperationException]::new($message)
+    $exception = [System.InvalidOperationException]::new((Protect-CgrDiagnosticText -Text $message))
     $errorRecord = [System.Management.Automation.ErrorRecord]::new(
         $exception,
         'GitCommitIdentityUnavailable',

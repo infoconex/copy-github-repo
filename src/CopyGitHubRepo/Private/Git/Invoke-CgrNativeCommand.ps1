@@ -45,8 +45,22 @@ function Invoke-CgrNativeCommand {
     $linkedCancellationSource = $null
 
     try {
-        if (-not $process.Start()) {
-            throw "Failed to start native command '$FilePath'."
+        try {
+            if (-not $process.Start()) {
+                throw "Failed to start native command '$FilePath'."
+            }
+        }
+        catch {
+            $diagnostic = Protect-CgrDiagnosticText -Exception $_.Exception
+            $message = "Failed to start native command '$FilePath'. $diagnostic"
+            $exception = [System.InvalidOperationException]::new((Protect-CgrDiagnosticText -Text $message))
+            $errorRecord = [System.Management.Automation.ErrorRecord]::new(
+                $exception,
+                'NativeCommandStartFailed',
+                [System.Management.Automation.ErrorCategory]::ResourceUnavailable,
+                (Protect-CgrDiagnosticText -Text $FilePath)
+            )
+            $PSCmdlet.ThrowTerminatingError($errorRecord)
         }
 
         $standardOutputTask = $process.StandardOutput.ReadToEndAsync()

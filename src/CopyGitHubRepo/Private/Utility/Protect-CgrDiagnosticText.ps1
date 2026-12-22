@@ -36,7 +36,7 @@ function Protect-CgrDiagnosticText {
 
     # Strip complete userinfo before token replacement can obscure its delimiter.
     # Preserve the scheme, host, and path for useful troubleshooting.
-    $protectedText = $Text -replace '(?i)(\b[a-z][a-z0-9+.-]*://)[^\s/\\?#"''<>@]+@', '$1[REDACTED]@'
+    $protectedText = $Text -replace '(?i)(\b[a-z][a-z0-9+.-]*://)[^\s/\\?#"''<>]+@', '$1[REDACTED]@'
     $patterns = @(
         '(?im)\bAuthorization["'']?\s*[:=]\s*[^\r\n]+'
         '(?i)\bBearer\s+[^ \t\r\n,;]+'

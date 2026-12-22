@@ -39,7 +39,7 @@ jobs:
       - name: Check out exact correction candidate
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          ref: 136fb64386b5f56b55f95b3a563ca8ce0597d71c
+          ref: 71b3303c63f65ba8a0d9dda8e5e8aad12a3fc946
           path: candidate
           persist-credentials: false
 
@@ -55,7 +55,7 @@ jobs:
           $probeHead = git -C original-probes rev-parse HEAD
           if ($LASTEXITCODE -ne 0 -or $probeHead -ne 'd81ceed09a7702484af70750d795ea0779c17896') { throw 'Probe SHA mismatch.' }
           $candidateHead = git -C candidate rev-parse HEAD
-          if ($LASTEXITCODE -ne 0 -or $candidateHead -ne '136fb64386b5f56b55f95b3a563ca8ce0597d71c') { throw 'Candidate SHA mismatch.' }
+          if ($LASTEXITCODE -ne 0 -or $candidateHead -ne '71b3303c63f65ba8a0d9dda8e5e8aad12a3fc946') { throw 'Candidate SHA mismatch.' }
           $env:CGR_REPO_ROOT = (Resolve-Path candidate).Path
           $suite = Join-Path $PWD 'original-probes/investigation/case-009/Cgr-Phase0-DefectDemonstrations.Tests.ps1'
           $null = New-Item -ItemType Directory -Path evidence

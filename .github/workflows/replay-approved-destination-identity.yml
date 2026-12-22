@@ -1,0 +1,102 @@
+name: Replay Approved Destination Identity (CASE-009)
+
+'on':
+  push:
+    branches:
+      - investigation/case-009-phase-0
+    paths:
+      - '.github/workflows/replay-approved-destination-identity.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: case-009-identity-replay-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  replay:
+    name: Original CGR-001 probe (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    env:
+      GH_TOKEN: ''
+      GITHUB_TOKEN: ''
+      GH_ENTERPRISE_TOKEN: ''
+      GITHUB_ENTERPRISE_TOKEN: ''
+    steps:
+      - name: Check out immutable original probe suite
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: d81ceed09a7702484af70750d795ea0779c17896
+          path: original-probes
+          persist-credentials: false
+
+      - name: Check out exact correction candidate
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 136fb64386b5f56b55f95b3a563ca8ce0597d71c
+          path: candidate
+          persist-credentials: false
+
+      - name: Install exact candidate dependencies
+        shell: pwsh
+        working-directory: candidate
+        run: ./build/Install-DevelopmentDependencies.ps1
+
+      - name: Replay unchanged original CGR-001 test
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $probeHead = git -C original-probes rev-parse HEAD
+          if ($LASTEXITCODE -ne 0 -or $probeHead -ne 'd81ceed09a7702484af70750d795ea0779c17896') { throw 'Probe SHA mismatch.' }
+          $candidateHead = git -C candidate rev-parse HEAD
+          if ($LASTEXITCODE -ne 0 -or $candidateHead -ne '136fb64386b5f56b55f95b3a563ca8ce0597d71c') { throw 'Candidate SHA mismatch.' }
+          $env:CGR_REPO_ROOT = (Resolve-Path candidate).Path
+          $suite = Join-Path $PWD 'original-probes/investigation/case-009/Cgr-Phase0-DefectDemonstrations.Tests.ps1'
+          $null = New-Item -ItemType Directory -Path evidence
+          $pins = Import-PowerShellDataFile -LiteralPath candidate/build/DevelopmentDependencies.psd1
+          Import-Module Pester -RequiredVersion $pins.Pester -ErrorAction Stop
+          if ((Get-Module Pester).Version -ne [version]'6.3.0') { throw 'Pester version mismatch.' }
+          $configuration = New-PesterConfiguration
+          $configuration.Run.Path = @($suite)
+          $configuration.Run.PassThru = $true
+          $configuration.Filter.FullName = @('CGR-001: approved destination identity.*')
+          $configuration.Output.Verbosity = 'Detailed'
+          $configuration.TestResult.Enabled = $true
+          $configuration.TestResult.OutputFormat = 'NUnitXml'
+          $configuration.TestResult.OutputPath = Join-Path $PWD 'evidence/pester-results.xml'
+          $result = Invoke-Pester -Configuration $configuration
+          [ordered] @{
+              CandidateCommit = $candidateHead
+              OriginalProbeCommit = $probeHead
+              OriginalSuiteSha256 = (Get-FileHash -LiteralPath $suite -Algorithm SHA256).Hash
+              HarnessCommit = $env:GITHUB_SHA
+              Pester = (Get-Module Pester).Version.ToString()
+              PowerShell = $PSVersionTable.PSVersion.ToString()
+              RunId = $env:GITHUB_RUN_ID
+              RunnerOS = $env:RUNNER_OS
+              Passed = $result.PassedCount
+              Failed = $result.FailedCount
+              Skipped = $result.SkippedCount
+              Inconclusive = $result.InconclusiveCount
+              NotRun = $result.NotRunCount
+              Interpretation = 'Exact unchanged CGR-001 probe; other investigations excluded by filter.'
+          } | ConvertTo-Json | Set-Content -LiteralPath evidence/summary.json -Encoding utf8NoBOM
+          if ($result.PassedCount -ne 1 -or $result.FailedCount -ne 0 -or $result.SkippedCount -ne 0 -or $result.InconclusiveCount -ne 0) { throw 'Original CGR-001 regression did not pass exactly once.' }
+          $changes = @(git -C candidate status --porcelain=v1 --untracked-files=all)
+          if ($LASTEXITCODE -ne 0 -or $changes.Count -ne 0) { throw 'Candidate checkout changed.' }
+          Write-Host 'Original substitution probe passed; exact correction candidate unchanged.'
+
+      - name: Retain original-probe replay evidence
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: case-009-cgr001-replay-${{ matrix.os }}-${{ github.run_attempt }}
+          path: evidence/
+          if-no-files-found: warn
+          retention-days: 30

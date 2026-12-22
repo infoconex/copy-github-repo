@@ -139,7 +139,26 @@ if ($CoverageOnly) {
 # Pester contract tests exercise custom analyzer rules that construct
 # DiagnosticRecord instances. Load PSScriptAnalyzer explicitly so those CLR types
 # are available even when static analysis is intentionally skipped for this phase.
-Import-Module PSScriptAnalyzer -ErrorAction Stop
+$dependencyVersions = Import-PowerShellDataFile -LiteralPath (Join-Path $PSScriptRoot 'DevelopmentDependencies.psd1')
+$testDependencies = @('PSScriptAnalyzer')
+if (-not $AnalysisOnly) {
+    $testDependencies += 'Pester'
+}
+foreach ($dependencyName in $testDependencies) {
+    $requiredVersion = [version] [string] $dependencyVersions[$dependencyName]
+    $loaded = @(Get-Module -Name $dependencyName)
+    if (@($loaded | Where-Object { $_.Version -ne $requiredVersion }).Count -gt 0) {
+        throw "$dependencyName is already loaded at a different version. Start a new PowerShell session and run build/Install-DevelopmentDependencies.ps1."
+    }
+
+    Import-Module -Name $dependencyName -RequiredVersion $requiredVersion -ErrorAction Stop
+    $loaded = @(Get-Module -Name $dependencyName)
+    if ($loaded.Count -ne 1 -or $loaded[0].Version -ne $requiredVersion) {
+        throw "Unable to verify the pinned $dependencyName version $requiredVersion."
+    }
+
+    Write-Output "Using $dependencyName $requiredVersion."
+}
 Import-Module $modulePath -Force -ErrorAction Stop
 
 if (-not $SkipAnalysis) {

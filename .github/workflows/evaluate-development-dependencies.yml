@@ -1,0 +1,173 @@
+name: Evaluate Development Dependencies (CASE-009)
+
+'on':
+  push:
+    branches:
+      - investigation/case-009-phase-0
+    paths:
+      - '.github/workflows/evaluate-development-dependencies.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: case-009-dependency-evaluation-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pester:
+    name: Evaluate Pester 6.3.0 (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest, macos-latest]
+    env:
+      GH_TOKEN: ''
+      GITHUB_TOKEN: ''
+      GH_ENTERPRISE_TOKEN: ''
+      GITHUB_ENTERPRISE_TOKEN: ''
+    steps:
+      - name: Check out exact production baseline
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: abf580a4bb6afcb08079505362d251b8b994a668
+          persist-credentials: false
+
+      - name: Install exact evaluation dependencies
+        id: setup
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $sha = git rev-parse HEAD
+          if ($LASTEXITCODE -ne 0 -or $sha -ne 'abf580a4bb6afcb08079505362d251b8b994a668') { throw 'Baseline SHA mismatch.' }
+          Install-Module Pester -RequiredVersion '6.3.0' -Repository PSGallery -Scope CurrentUser -Force
+          Install-Module PSScriptAnalyzer -RequiredVersion '1.25.0' -Repository PSGallery -Scope CurrentUser -Force
+          Import-Module Pester -RequiredVersion '6.3.0' -ErrorAction Stop
+          Import-Module PSScriptAnalyzer -RequiredVersion '1.25.0' -ErrorAction Stop
+          if ((Get-Module Pester).Version -ne [version]'6.3.0' -or (Get-Module PSScriptAnalyzer).Version -ne [version]'1.25.0') { throw 'Dependency version mismatch.' }
+          Get-Module Pester,PSScriptAnalyzer | Select-Object Name,Version,Path | Format-Table -AutoSize
+          $PSVersionTable | Out-Host
+          New-Item -ItemType Directory -Path TestResults -Force | Out-Null
+          [ordered] @{
+              BaselineCommit = $sha
+              HarnessCommit = $env:GITHUB_SHA
+              RunId = $env:GITHUB_RUN_ID
+              RunAttempt = $env:GITHUB_RUN_ATTEMPT
+              RunnerOS = $env:RUNNER_OS
+              PowerShell = $PSVersionTable.PSVersion.ToString()
+              Pester = (Get-Module Pester).Version.ToString()
+              PSScriptAnalyzer = (Get-Module PSScriptAnalyzer).Version.ToString()
+              Interpretation = 'Exploratory compatibility evaluation; production pin files unchanged, not final PR qualification.'
+          } | ConvertTo-Json | Set-Content -LiteralPath TestResults/evaluation-context.json -Encoding utf8NoBOM
+
+      - name: Static analysis
+        if: matrix.os == 'windows-latest' && steps.setup.outcome == 'success'
+        shell: pwsh
+        run: |
+          Import-Module PSScriptAnalyzer -RequiredVersion '1.25.0' -ErrorAction Stop
+          ./build/Test-Project.ps1 -AnalysisOnly
+
+      - name: Unit tests
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Import-Module Pester -RequiredVersion '6.3.0' -ErrorAction Stop
+          Import-Module PSScriptAnalyzer -RequiredVersion '1.25.0' -ErrorAction Stop
+          if ((Get-Module Pester).Version -ne [version]'6.3.0') { throw 'Unexpected Pester version.' }
+          $params = @{ Category = 'Unit'; SkipAnalysis = $true }
+          if ($IsWindows) { $params.CollectCoverage = $true }
+          ./build/Test-Project.ps1 @params
+
+      - name: Integration tests
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Import-Module Pester -RequiredVersion '6.3.0' -ErrorAction Stop
+          Import-Module PSScriptAnalyzer -RequiredVersion '1.25.0' -ErrorAction Stop
+          if ((Get-Module Pester).Version -ne [version]'6.3.0') { throw 'Unexpected Pester version.' }
+          $params = @{ Category = 'Integration'; SkipAnalysis = $true }
+          if ($IsWindows) { $params.CollectCoverage = $true }
+          ./build/Test-Project.ps1 @params
+
+      - name: Contract tests
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Import-Module Pester -RequiredVersion '6.3.0' -ErrorAction Stop
+          Import-Module PSScriptAnalyzer -RequiredVersion '1.25.0' -ErrorAction Stop
+          if ((Get-Module Pester).Version -ne [version]'6.3.0') { throw 'Unexpected Pester version.' }
+          $params = @{ Category = 'Contract'; SkipAnalysis = $true }
+          if ($IsWindows) { $params.CollectCoverage = $true }
+          ./build/Test-Project.ps1 @params
+
+      - name: Aggregate Windows coverage
+        if: matrix.os == 'windows-latest' && steps.setup.outcome == 'success' && success()
+        shell: pwsh
+        run: ./build/Test-Project.ps1 -CoverageOnly
+
+      - name: Verify package build
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        shell: pwsh
+        run: ./build/New-PowerShellGalleryPackage.ps1 | Format-List
+
+      - name: Verify tracked baseline remains unchanged
+        if: ${{ always() && steps.setup.outcome == 'success' }}
+        shell: pwsh
+        run: |
+          $sha = git rev-parse HEAD
+          if ($LASTEXITCODE -ne 0 -or $sha -ne 'abf580a4bb6afcb08079505362d251b8b994a668') { throw 'Baseline SHA changed.' }
+          $tracked = @(git status --porcelain=v1 --untracked-files=no)
+          if ($LASTEXITCODE -ne 0 -or $tracked.Count -ne 0) { throw 'Tracked baseline changed.' }
+
+      - name: Retain evaluation reports
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: pester-630-${{ matrix.os }}-${{ github.run_attempt }}
+          path: TestResults/
+          if-no-files-found: warn
+          retention-days: 30
+
+  pages-upload:
+    name: Evaluate Pages artifact upload 5.0.1 (no deployment)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Prepare synthetic public-site fixture
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Path fixture/assets,fixture/.github,fixture/.git -Force | Out-Null
+          '<html><body>CASE-009 disposable fixture</body></html>' | Set-Content fixture/index.html
+          'synthetic asset' | Set-Content fixture/assets/test.txt
+          'synthetic hidden file' | Set-Content fixture/.hidden
+          'synthetic metadata' | Set-Content fixture/.git/config
+          'synthetic metadata' | Set-Content fixture/.github/test.txt
+
+      - name: Run proposed exact Pages artifact action
+        id: upload
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf
+        with:
+          name: case-009-pages-upload-probe
+          path: fixture
+          retention-days: 30
+
+      - name: Check output identity and archive contents
+        shell: pwsh
+        env:
+          ARTIFACT_ID: ${{ steps.upload.outputs.artifact_id }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ($env:ARTIFACT_ID -notmatch '^[1-9][0-9]*$') { throw 'Artifact ID missing.' }
+          $tarPath = Join-Path $env:RUNNER_TEMP 'artifact.tar'
+          $entries = @(tar -tf $tarPath)
+          if ($LASTEXITCODE -ne 0) { throw 'Unable to inspect archive.' }
+          if ($entries -notcontains './index.html' -or $entries -notcontains './assets/test.txt') { throw 'Expected files missing.' }
+          if (@($entries | Where-Object { $_ -match '(^|/)\.(git|github|hidden)(/|$)' }).Count -ne 0) { throw 'Excluded file included.' }
+          Write-Host "Verified artifact ID $env:ARTIFACT_ID; synthetic file entries:"
+          $entries | Out-Host
+          Get-FileHash -LiteralPath $tarPath -Algorithm SHA256 | Format-List

@@ -136,22 +136,22 @@ function Invoke-CgrNativeCommand {
                 $errorId = 'NativeCommandTimedOut'
             }
 
-            $exception = [System.OperationCanceledException]::new($message)
-            $exception.Data['FilePath'] = $FilePath
-            $exception.Data['StandardOutput'] = $standardOutputLines
-            $exception.Data['StandardError'] = $standardErrorLines
+            $exception = [System.OperationCanceledException]::new((Protect-CgrDiagnosticText -Text $message))
+            $exception.Data['FilePath'] = Protect-CgrDiagnosticText -Text $FilePath
+            $exception.Data['StandardOutput'] = @($standardOutputLines | ForEach-Object { Protect-CgrDiagnosticText -Text $_ })
+            $exception.Data['StandardError'] = @($standardErrorLines | ForEach-Object { Protect-CgrDiagnosticText -Text $_ })
             if ($terminationKind -eq 'TimedOut') {
                 $exception.Data['Timeout'] = $Timeout
             }
             if (-not [string]::IsNullOrWhiteSpace($cleanupDiagnostic)) {
-                $exception.Data['ProcessCleanupDiagnostic'] = $cleanupDiagnostic
+                $exception.Data['ProcessCleanupDiagnostic'] = Protect-CgrDiagnosticText -Text $cleanupDiagnostic
             }
 
             $errorRecord = [System.Management.Automation.ErrorRecord]::new(
                 $exception,
                 $errorId,
                 [System.Management.Automation.ErrorCategory]::OperationTimeout,
-                $FilePath
+                (Protect-CgrDiagnosticText -Text $FilePath)
             )
             $PSCmdlet.ThrowTerminatingError($errorRecord)
         }

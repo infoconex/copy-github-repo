@@ -27,7 +27,7 @@ function Send-CgrActivityEvent {
         PSTypeName = 'CopyGitHubRepo.ActivityEvent'
         Name = $Name
         State = $State
-        Message = $Message
+        Message = Protect-CgrDiagnosticText -Text $Message
         Timestamp = [DateTimeOffset]::UtcNow
         Current = $Current
         Total = $Total

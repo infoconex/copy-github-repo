@@ -18,7 +18,7 @@ function Get-CgrGitHubAuthenticationStatus {
             Account = $null
             AuthenticationMethod = if ($usesToken) { 'GH_TOKEN' } else { $null }
             Message = "GitHub CLI is not authenticated for '$HostName'. Run 'gh auth login --hostname $HostName' or set GH_TOKEN for automation."
-            Details = $authResult.ErrorText
+            Details = Protect-CgrDiagnosticText -Text $authResult.ErrorText
         }
     }
 
@@ -42,6 +42,6 @@ function Get-CgrGitHubAuthenticationStatus {
         Account = $account
         AuthenticationMethod = if ($usesToken) { 'GH_TOKEN' } else { 'GitHubCLI' }
         Message = if ($account) { "Authenticated to '$HostName' as '$account'." } else { "Authenticated to '$HostName'." }
-        Details = $authResult.ErrorText
+        Details = Protect-CgrDiagnosticText -Text $authResult.ErrorText
     }
 }

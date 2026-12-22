@@ -32,6 +32,18 @@ Describe 'Development dependency version ownership' {
         $content | Should -Not -Match '-RequiredVersion\s+[0-9]'
     }
 
+    It 'loads the centrally pinned test dependencies and rejects conflicting loaded versions' {
+        $runnerPath = Join-Path (Split-Path -Parent $script:dependencyVersionsPath) 'Test-Project.ps1'
+        $content = Get-Content -LiteralPath $runnerPath -Raw
+
+        $content | Should -Match 'Import-PowerShellDataFile.*DevelopmentDependencies\.psd1'
+        $content | Should -Match '\$requiredVersion = \[version\] \[string\] \$dependencyVersions\[\$dependencyName\]'
+        $content | Should -Match 'Import-Module -Name \$dependencyName -RequiredVersion \$requiredVersion -ErrorAction Stop'
+        $content | Should -Match '\$_\.Version -ne \$requiredVersion'
+        $content | Should -Match '\$loaded\[0\]\.Version -ne \$requiredVersion'
+        $content | Should -Match 'already loaded at a different version'
+    }
+
     It 'does not persistently change PSGallery trust while installing dependencies' {
         $content = Get-Content -LiteralPath $script:dependencyInstallerPath -Raw
 

@@ -54,6 +54,7 @@ function Invoke-CgrApprovedMigrationPlan {
         if ($Plan.Mode -eq 'ExistingDestinationReplacement') {
             Assert-CgrExistingDestinationReplacementConfirmation -Plan $Plan -Confirmation $ExistingDestinationConfirmation | Out-Null
             $existingDestination = Get-CgrRepository -Repository $Plan.DestinationRepository -HostName $HostName
+            Assert-CgrApprovedDestinationState -Plan $Plan -Repository $existingDestination | Out-Null
             return Invoke-CgrExistingDestinationReplacement `
                 -Plan $Plan `
                 -SourceRepository $SourceRepository `

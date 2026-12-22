@@ -7,7 +7,9 @@ function Test-CgrExpectedWizardApplicationError {
 
     $errorId = ([string] $ErrorRecord.FullyQualifiedErrorId).Split(',', 2)[0]
     $expectedErrorIds = @(
+        'ApprovedDestinationStateMissing'
         'ArchiveRepositoryAlreadyExists'
+        'DestinationStateChangedSincePlanning'
         'ArchiveRepositoryNameRequired'
         'DestinationRepositoryAlreadyExists'
         'EnableActionsAfterMigrationExecutionNotImplemented'

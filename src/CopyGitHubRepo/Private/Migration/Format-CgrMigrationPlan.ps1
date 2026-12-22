@@ -33,6 +33,21 @@ function Format-CgrMigrationPlan {
         $lines.Add("| Skip settings | $($Plan.SkipSettings) |")
         $lines.Add("| Plan only | $($Plan.PlanOnly) |")
 
+        $destinationState = Get-CgrObjectProperty -InputObject $Plan -Name 'DestinationState'
+        if ($destinationState) {
+            $lines.Add('')
+            $lines.Add('## Approved Destination Identity')
+            $lines.Add('')
+            $lines.Add('| Field | Value |')
+            $lines.Add('| --- | --- |')
+            $lines.Add("| Repository | $($destinationState.Repository) |")
+            $lines.Add("| Repository ID | $($destinationState.RepositoryId) |")
+            $lines.Add("| Repository node ID | $($destinationState.RepositoryNodeId) |")
+            $lines.Add("| Archive | $($destinationState.ArchiveRepository) |")
+            $lines.Add('')
+            $lines.Add('Execution must revalidate this reviewed identity before archiving the existing destination.')
+        }
+
         $sourceState = Get-CgrObjectProperty -InputObject $Plan -Name 'SourceState'
         if ($sourceState) {
             $lines.Add('')

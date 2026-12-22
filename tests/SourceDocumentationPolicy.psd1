@@ -1,5 +1,6 @@
 @{
     InlinePrivateHelpRequired = @(
+        'Assert-CgrApprovedDestinationState'
         'Copy-CgrRepositoryFullHistory'
         'Copy-CgrRepositorySnapshot'
         'Invoke-CgrExistingDestinationReplacement'

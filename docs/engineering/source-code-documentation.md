@@ -28,6 +28,7 @@ Do not add author, creation-date, last-modified, or change-history headers. Git 
 
 | Function | Responsibility |
 | --- | --- |
+| `Assert-CgrApprovedDestinationState` | **Inline tier.** Requires positive reviewed repository ID, matching name, available node ID, and archive intent before existing-destination replacement mutation. |
 | `Assert-CgrApprovedSourceState` | Fails closed when current source identity or Git state no longer matches the reviewed plan evidence. |
 | `Assert-CgrDestinationPagesReadBack` | Independently reads destination Pages after mutation and fails closed when the reviewed build mode, exact legacy source, custom domain, or HTTPS intent disagrees. |
 | `Assert-CgrDestinationPagesSource` | Validates that the exact reviewed legacy Pages branch/path exists at the destination before mutation and refuses substitute branches or paths. |

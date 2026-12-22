@@ -60,6 +60,7 @@ Describe 'Repository copy repeated invocation safety' {
                 DefaultBranch = 'main'
             }
             $script:retryExistingArchiveExists = $false
+            Mock Get-CgrRepository { [pscustomobject] @{ FullName = 'infoconex/destination'; Id = 20L } }
 
             Mock Test-CgrGitHubRepositoryExistence {
                 param($Repository)

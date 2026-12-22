@@ -35,6 +35,7 @@ InModuleScope CopyGitHubRepo {
 
             Mock Get-CgrPrerequisiteStatus { $script:prerequisites }
             Mock Get-CgrRepository { $script:sourceRepository }
+            Mock Get-CgrRepository { [pscustomobject] @{ FullName = 'infoconex/destination'; Id = 202L; NodeId = 'R_destination' } } -ParameterFilter { $Repository -eq 'infoconex/destination' }
             Mock Test-CgrGitHubRepositoryExistence {
                 param($Repository)
                 $Repository -eq 'infoconex/destination'

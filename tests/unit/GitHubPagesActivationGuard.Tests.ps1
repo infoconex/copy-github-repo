@@ -80,7 +80,7 @@ Describe 'GitHub Pages workflow activation guard' {
             Mock Assert-CgrLocalResourcePreflight {}
             Mock Assert-CgrSameNameReplacementConfirmation {}
             Mock Assert-CgrExistingDestinationReplacementConfirmation {}
-            Mock Get-CgrRepository { [pscustomobject] @{ FullName = 'acme/destination' } }
+            Mock Get-CgrRepository { [pscustomobject] @{ FullName = 'acme/destination'; Id = 2L; NodeId = 'DEST' } }
             Mock New-CgrGitHubRepository {
                 $value = Get-Variable -Name CgrPagesWorkflowActivationGuardRequested -Scope Script -ErrorAction SilentlyContinue
                 $script:observedPagesGuard.Add("New:$([bool] $value.Value)")
@@ -114,6 +114,8 @@ Describe 'GitHub Pages workflow activation guard' {
                 )) {
                 $plan = [pscustomobject] @{
                     SourceState = $sourceState
+                    ArchiveRepository = 'acme/destination-archive'
+                    DestinationState = [pscustomobject] @{ Repository = 'acme/destination'; RepositoryId = 2L; RepositoryNodeId = 'DEST'; ArchiveRepository = 'acme/destination-archive' }
                     SourceRepository = 'acme/source'
                     DestinationRepository = 'acme/destination'
                     DestinationVisibility = 'public'

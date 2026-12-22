@@ -89,6 +89,7 @@ Describe 'Existing-destination Snapshot delegation' {
                 ArchiveRepository = 'acme/destination-archive'
                 IncludeReleases = $true
                 SourceState = [pscustomobject] @{ CommitSha = 'source-head'; TreeSha = 'tree-head' }
+                DestinationState = [pscustomobject] @{ Repository = 'acme/destination'; RepositoryId = 2L; RepositoryNodeId = 'OLD'; ArchiveRepository = 'acme/destination-archive' }
             }
             $script:childResult = [pscustomobject] @{
                 CompletedSteps = @(
@@ -101,6 +102,8 @@ Describe 'Existing-destination Snapshot delegation' {
 
             Mock Assert-CgrApprovedSourceState {}
             Mock Rename-CgrGitHubRepository { $script:archive }
+            Mock Test-CgrGitHubRepositoryExistence { $false }
+            Mock Get-CgrRepository { $script:existing }
             Mock New-CgrGitHubRepository { $script:replacement }
             Mock Assert-CgrReplacementRepositoryIdentity { [pscustomobject] @{ SourceRepositoryId = 2; ArchiveRepositoryId = 2; ReplacementRepositoryId = 3 } }
             Mock Invoke-CgrNewDestinationSnapshot { $script:childResult }

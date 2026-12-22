@@ -204,8 +204,8 @@ function Invoke-CgrNewDestinationSnapshot {
             }
             $recoveryReportPath = Write-CgrMigrationRecoveryReport -Plan $Plan -DestinationRepository $DestinationRepository -FailureStage $failureStage -ErrorRecord $_ -CompletedSteps @($completedSteps) -Provenance $recoveryProvenance -PreferredReportPath $ReportPath
         }
-        catch { Write-Warning "Migration failed after destination creation, and the recovery report could not be written. Recovery reporting error: $($_.Exception.Message)" }
-        if ($recoveryReportPath) { Write-Warning "Migration failed after destination creation. Recovery report: $recoveryReportPath" }
+        catch { Write-Warning (Protect-CgrDiagnosticText -Text "Migration failed after destination creation, and the recovery report could not be written. Recovery reporting error: $(Protect-CgrDiagnosticText -Exception $_.Exception)") }
+        if ($recoveryReportPath) { Write-Warning (Protect-CgrDiagnosticText -Text "Migration failed after destination creation. Recovery report: $recoveryReportPath") }
         throw
     }
 }

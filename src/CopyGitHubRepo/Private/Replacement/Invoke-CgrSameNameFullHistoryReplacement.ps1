@@ -184,8 +184,8 @@ function Invoke-CgrSameNameFullHistoryReplacement {
                 -SourceReachableCommitCount $(if ($sourceState) { $sourceState.ReachableCommitCount } else { $null }) `
                 -PreferredReportPath $ReportPath
         }
-        catch { Write-Warning "Same-name FullHistory replacement failed after mutation began, and the recovery report could not be written. Recovery reporting error: $($_.Exception.Message)" }
-        if ($recoveryReportPath) { Write-Warning "Same-name FullHistory replacement failed. Recovery report: $recoveryReportPath" }
+        catch { Write-Warning (Protect-CgrDiagnosticText -Text "Same-name FullHistory replacement failed after mutation began, and the recovery report could not be written. Recovery reporting error: $(Protect-CgrDiagnosticText -Exception $_.Exception)") }
+        if ($recoveryReportPath) { Write-Warning (Protect-CgrDiagnosticText -Text "Same-name FullHistory replacement failed. Recovery report: $recoveryReportPath") }
         throw
     }
 }

@@ -225,7 +225,7 @@ function Write-CgrExistingDestinationRecoveryReport {
         FailureStage = $FailureStage
         LastCompletedStep = $lastCompletedStep
         ErrorId = $ErrorRecord.FullyQualifiedErrorId
-        ErrorMessage = $ErrorRecord.Exception.Message
+        ErrorMessage = Protect-CgrDiagnosticText -Exception $ErrorRecord.Exception
         CompletedSteps = @($CompletedSteps)
         Pages = $pagesRecovery
         CustomDomainHandoff = $customDomainHandoff
@@ -252,6 +252,7 @@ function Write-CgrExistingDestinationRecoveryReport {
 
     $recoveryResult |
         ConvertTo-Json -Depth 30 |
+        Protect-CgrRecoveryReportJson |
         Set-Content -Path $reportPath -Encoding utf8NoBOM
 
     return [System.IO.Path]::GetFullPath($reportPath)

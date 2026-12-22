@@ -201,7 +201,7 @@ function Write-CgrSameNameRecoveryReport {
         FailureStage = $FailureStage
         LastCompletedStep = $lastCompletedStep
         ErrorId = $ErrorRecord.FullyQualifiedErrorId
-        ErrorMessage = $ErrorRecord.Exception.Message
+        ErrorMessage = Protect-CgrDiagnosticText -Exception $ErrorRecord.Exception
         CompletedSteps = @($CompletedSteps)
         Recovery = [pscustomobject] @{
             SourceRepositoryMutated = $sourceWasArchived
@@ -223,6 +223,7 @@ function Write-CgrSameNameRecoveryReport {
 
     $recoveryResult |
         ConvertTo-Json -Depth 30 |
+        Protect-CgrRecoveryReportJson |
         Set-Content -Path $reportPath -Encoding utf8NoBOM
 
     return [System.IO.Path]::GetFullPath($reportPath)

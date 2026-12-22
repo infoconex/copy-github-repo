@@ -205,11 +205,11 @@ function Invoke-CgrExistingDestinationReplacement {
                 -PreferredReportPath $ReportPath
         }
         catch {
-            Write-Warning "Existing-destination replacement failed after mutation began, and the recovery report could not be written. Recovery reporting error: $($_.Exception.Message)"
+            Write-Warning (Protect-CgrDiagnosticText -Text "Existing-destination replacement failed after mutation began, and the recovery report could not be written. Recovery reporting error: $(Protect-CgrDiagnosticText -Exception $_.Exception)")
         }
 
         if ($recoveryReportPath) {
-            Write-Warning "Existing-destination replacement failed. The previous destination remains preserved when the archive rename completed. Recovery report: $recoveryReportPath"
+            Write-Warning (Protect-CgrDiagnosticText -Text "Existing-destination replacement failed. The previous destination remains preserved when the archive rename completed. Recovery report: $recoveryReportPath")
         }
 
         throw

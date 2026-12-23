@@ -33,7 +33,8 @@ function Write-CgrSameNameRecoveryReport {
 
         [Nullable[int]] $SourceReachableCommitCount,
 
-        [string] $PreferredReportPath
+        [string] $PreferredReportPath,
+        [AllowNull()] [psobject] $RecoveryIntent
     )
 
     $reportPath = if (-not [string]::IsNullOrWhiteSpace($PreferredReportPath)) {
@@ -50,11 +51,20 @@ function Write-CgrSameNameRecoveryReport {
         New-Item -Path $resolvedParent -ItemType Directory -Force | Out-Null
     }
 
-    $sourceWasArchived = $null -ne $ArchiveRepository
-    $destinationWasCreated = $null -ne $DestinationRepository
+    $archiveEvent = Get-CgrRecoveryIntentStage -Intent $RecoveryIntent -Stage 'ArchiveRepository'
+    $createEvent = Get-CgrRecoveryIntentStage -Intent $RecoveryIntent -Stage 'CreateRepository'
+    $readEvent = Get-CgrRecoveryIntentStage -Intent $RecoveryIntent -Stage 'ReadCreatedRepository'
+    $sourceWasArchived = if ($archiveEvent -and $archiveEvent.Outcome -eq 'AttemptedUnknown') { $null } else { $null -ne $ArchiveRepository }
+    $destinationWasCreated = if ($createEvent -and $createEvent.Outcome -eq 'AttemptedUnknown') { $null } elseif ($createEvent -and $createEvent.Outcome -eq 'ResponseReceived') { $true } else { $null -ne $DestinationRepository }
     $archiveRepositoryId = if ($ArchiveRepository) { Get-CgrObjectProperty -InputObject $ArchiveRepository -Name 'Id' } else { $null }
     $destinationRepositoryId = if ($DestinationRepository) { Get-CgrObjectProperty -InputObject $DestinationRepository -Name 'Id' } else { $null }
-    $status = if ($destinationWasCreated) {
+    if ($null -eq $destinationRepositoryId -and $createEvent -and $createEvent.Outcome -eq 'ResponseReceived') {
+        $destinationRepositoryId = $createEvent.RepositoryId
+    }
+    $status = if ($archiveEvent -and $archiveEvent.Outcome -eq 'AttemptedUnknown') { 'ArchiveOutcomeUnknown' }
+    elseif ($null -eq $destinationWasCreated) { 'ReplacementCreationOutcomeUnknown' }
+    elseif ($destinationWasCreated -and $RecoveryIntent -and (-not $readEvent -or $readEvent.Outcome -ne 'Verified')) { 'ReplacementIdentityReadbackFailed' }
+    elseif ($destinationWasCreated) {
         'FailedAfterReplacementCreation'
     }
     elseif ($sourceWasArchived) {
@@ -172,9 +182,20 @@ function Write-CgrSameNameRecoveryReport {
         $null
     }
 
+    $intentEvidence = if ($RecoveryIntent) {
+        [pscustomobject] @{
+            Path = $RecoveryIntent.Path
+            OperationId = $RecoveryIntent.Record.OperationId
+            Events = @($RecoveryIntent.Record.Events)
+            UnpersistedObservation = $RecoveryIntent.UnpersistedObservation
+        }
+    }
+    else { $null }
+
     $recoveryResult = [pscustomobject] @{
         PSTypeName = 'CopyGitHubRepo.SameNameRecoveryResult'
         SchemaVersion = 1
+        RecoveryIntent = $intentEvidence
         Status = $status
         RecordedAtUtc = [DateTimeOffset]::UtcNow.ToString('o')
         SourceRepository = $Plan.SourceRepository

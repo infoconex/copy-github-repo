@@ -21,7 +21,8 @@ function Invoke-CgrNewDestinationFullHistory {
         [Parameter(Mandatory)] [psobject] $SourceRepository,
         [Parameter(Mandatory)] [psobject] $DestinationRepository,
         [ValidateNotNullOrEmpty()] [string] $HostName = 'github.com',
-        [string] $ReportPath
+        [string] $ReportPath,
+        [AllowNull()] [psobject] $RecoveryIntent
     )
 
     $completedSteps = [System.Collections.Generic.List[object]]::new()
@@ -42,6 +43,9 @@ function Invoke-CgrNewDestinationFullHistory {
     }
 
     try {
+        if ($RecoveryIntent) {
+            Set-CgrRecoveryIntentStage -Intent $RecoveryIntent -Stage 'ExecuteMigration' -Outcome AttemptedUnknown -Repository $DestinationRepository.FullName
+        }
         $copyResult = Copy-CgrRepositoryFullHistory -SourceRepository $SourceRepository -DestinationRepository $DestinationRepository -HostName $HostName -ApprovedSourceState $sourceState
         $completedSteps.Add([pscustomobject] @{ Order = $completedSteps.Count + 1; Name = 'CopyFullHistory'; MutatedGitHub = $true; Verified = $copyResult.IsSuccessful })
 
@@ -134,9 +138,13 @@ function Invoke-CgrNewDestinationFullHistory {
             $failureStage = 'WriteCompletionReport'
             Write-CgrMigrationExecutionReport -Result $executionResult -Path $ReportPath | Out-Null
         }
+        if ($RecoveryIntent) {
+            Set-CgrRecoveryIntentStage -Intent $RecoveryIntent -Stage 'ExecuteMigration' -Outcome ResponseReceived -Repository $DestinationRepository.FullName
+        }
         return $executionResult
     }
     catch {
+        $originalError = $_
         $recoveryReportPath = $null
         try {
             $recoveryProvenance = [pscustomobject] @{
@@ -146,7 +154,7 @@ function Invoke-CgrNewDestinationFullHistory {
                 ReleaseRestoreResult = $releases
                 ActualCopiedSourceState = if ($copyResult) { Get-CgrObjectProperty -InputObject $copyResult -Name 'CopiedSourceEvidence' } else { $null }
             }
-            $recoveryReportPath = Write-CgrMigrationRecoveryReport -Plan $Plan -DestinationRepository $DestinationRepository -FailureStage $failureStage -ErrorRecord $_ -CompletedSteps @($completedSteps) -Provenance $recoveryProvenance -PreferredReportPath $ReportPath
+            $recoveryReportPath = Write-CgrMigrationRecoveryReport -Plan $Plan -DestinationRepository $DestinationRepository -FailureStage $failureStage -ErrorRecord $originalError -CompletedSteps @($completedSteps) -Provenance $recoveryProvenance -PreferredReportPath $ReportPath -RecoveryIntent $RecoveryIntent
         }
         catch { Write-Warning (Protect-CgrDiagnosticText -Text "FullHistory copy failed after destination creation, and the recovery report could not be written. Recovery reporting error: $(Protect-CgrDiagnosticText -Exception $_.Exception)") }
         if ($recoveryReportPath) { Write-Warning (Protect-CgrDiagnosticText -Text "FullHistory copy failed after destination creation. Recovery report: $recoveryReportPath") }

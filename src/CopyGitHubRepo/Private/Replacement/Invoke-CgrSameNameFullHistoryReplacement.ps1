@@ -16,7 +16,8 @@ function Invoke-CgrSameNameFullHistoryReplacement {
         [Parameter(Mandatory)] [psobject] $Plan,
         [Parameter(Mandatory)] [psobject] $SourceRepository,
         [ValidateNotNullOrEmpty()] [string] $HostName = 'github.com',
-        [string] $ReportPath
+        [string] $ReportPath,
+        [AllowNull()] [psobject] $RecoveryIntent
     )
 
     $completedSteps = [System.Collections.Generic.List[object]]::new()
@@ -46,7 +47,13 @@ function Invoke-CgrSameNameFullHistoryReplacement {
         Assert-CgrApprovedSourceState -Repository $SourceRepository -SourceState $sourceState | Out-Null
 
         $failureStage = 'PreserveSourceAsArchive'
+        if ($RecoveryIntent) {
+            Set-CgrRecoveryIntentStage -Intent $RecoveryIntent -Stage 'ArchiveRepository' -Outcome AttemptedUnknown -Repository $Plan.ArchiveRepository -RepositoryId $sourceRepositoryId -RepositoryNodeId $sourceRepositoryNodeId
+        }
         $archive = Rename-CgrGitHubRepository -SourceRepository $SourceRepository -ArchiveRepository $Plan.ArchiveRepository -HostName $HostName
+        if ($RecoveryIntent) {
+            Set-CgrRecoveryIntentStage -Intent $RecoveryIntent -Stage 'ArchiveRepository' -Outcome Verified -Repository $archive.FullName -RepositoryId $archive.Id -RepositoryNodeId $archive.NodeId
+        }
         $completedSteps.Add([pscustomobject] @{ Order = $completedSteps.Count + 1; Name = 'PreserveSourceAsArchive'; MutatedGitHub = $true; Verified = $true })
 
         $failureStage = 'VerifyArchivedSourceFullHistory'
@@ -54,7 +61,10 @@ function Invoke-CgrSameNameFullHistoryReplacement {
         $completedSteps.Add([pscustomobject] @{ Order = $completedSteps.Count + 1; Name = 'VerifyArchivedSourceFullHistory'; MutatedGitHub = $false; Verified = $true })
 
         $failureStage = 'CreateReplacementRepository'
-        $destination = New-CgrGitHubRepository -Repository $Plan.DestinationRepository -Visibility $Plan.DestinationVisibility -HostName $HostName
+        if ($RecoveryIntent) {
+            Set-CgrRecoveryIntentStage -Intent $RecoveryIntent -Stage 'CreateRepository' -Outcome AttemptedUnknown -Repository $Plan.DestinationRepository
+        }
+        $destination = New-CgrGitHubRepository -Repository $Plan.DestinationRepository -Visibility $Plan.DestinationVisibility -HostName $HostName -RecoveryIntent $RecoveryIntent
         $completedSteps.Add([pscustomobject] @{ Order = $completedSteps.Count + 1; Name = 'CreateReplacementRepository'; MutatedGitHub = $true; Verified = $true })
 
         $failureStage = 'VerifyReplacementRepositoryIdentity'
@@ -62,6 +72,9 @@ function Invoke-CgrSameNameFullHistoryReplacement {
         $completedSteps.Add([pscustomobject] @{ Order = $completedSteps.Count + 1; Name = 'VerifyReplacementRepositoryIdentity'; MutatedGitHub = $false; Verified = $true })
 
         $failureStage = 'CopyFullHistory'
+        if ($RecoveryIntent) {
+            Set-CgrRecoveryIntentStage -Intent $RecoveryIntent -Stage 'ExecuteMigration' -Outcome AttemptedUnknown -Repository $destination.FullName
+        }
         $copyResult = Copy-CgrRepositoryFullHistory -SourceRepository $archive -DestinationRepository $destination -HostName $HostName -ApprovedSourceState $sourceState
         $completedSteps.Add([pscustomobject] @{ Order = $completedSteps.Count + 1; Name = 'CopyFullHistory'; MutatedGitHub = $true; Verified = $copyResult.IsSuccessful })
 
@@ -167,9 +180,13 @@ function Invoke-CgrSameNameFullHistoryReplacement {
         }
 
         if ($ReportPath) { $failureStage = 'WriteCompletionReport'; Write-CgrMigrationExecutionReport -Result $executionResult -Path $ReportPath | Out-Null }
+        if ($RecoveryIntent) {
+            Set-CgrRecoveryIntentStage -Intent $RecoveryIntent -Stage 'ExecuteMigration' -Outcome ResponseReceived -Repository $destination.FullName
+        }
         return $executionResult
     }
     catch {
+        $originalError = $_
         $recoveryReportPath = $null
         try {
             $recoveryReportPath = Write-CgrSameNameRecoveryReport `
@@ -178,11 +195,11 @@ function Invoke-CgrSameNameFullHistoryReplacement {
                 -ArchiveRepository $archive `
                 -DestinationRepository $destination `
                 -FailureStage $failureStage `
-                -ErrorRecord $_ `
+                -ErrorRecord $originalError `
                 -CompletedSteps @($completedSteps) `
                 -SourceFullHistoryRefCount $(if ($sourceState) { @($sourceState.Refs).Count } else { $null }) `
                 -SourceReachableCommitCount $(if ($sourceState) { $sourceState.ReachableCommitCount } else { $null }) `
-                -PreferredReportPath $ReportPath
+                -PreferredReportPath $ReportPath -RecoveryIntent $RecoveryIntent
         }
         catch { Write-Warning (Protect-CgrDiagnosticText -Text "Same-name FullHistory replacement failed after mutation began, and the recovery report could not be written. Recovery reporting error: $(Protect-CgrDiagnosticText -Exception $_.Exception)") }
         if ($recoveryReportPath) { Write-Warning (Protect-CgrDiagnosticText -Text "Same-name FullHistory replacement failed. Recovery report: $recoveryReportPath") }

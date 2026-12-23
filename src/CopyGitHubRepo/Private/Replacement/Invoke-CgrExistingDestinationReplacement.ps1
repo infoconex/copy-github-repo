@@ -34,7 +34,8 @@ function Invoke-CgrExistingDestinationReplacement {
         [ValidateNotNullOrEmpty()]
         [string] $HostName = 'github.com',
 
-        [string] $ReportPath
+        [string] $ReportPath,
+        [AllowNull()] [psobject] $RecoveryIntent
     )
 
     $completedSteps = [System.Collections.Generic.List[object]]::new()
@@ -69,6 +70,9 @@ function Invoke-CgrExistingDestinationReplacement {
         $originalRepositoryNodeId = Get-CgrObjectProperty -InputObject $ExistingDestinationRepository -Name 'NodeId'
 
         $failureStage = 'PreserveDestinationAsArchive'
+        if ($RecoveryIntent) {
+            Set-CgrRecoveryIntentStage -Intent $RecoveryIntent -Stage 'ArchiveRepository' -Outcome AttemptedUnknown -Repository $Plan.ArchiveRepository -RepositoryId $originalRepositoryId
+        }
         $archive = Rename-CgrGitHubRepository `
             -SourceRepository $ExistingDestinationRepository `
             -ArchiveRepository $Plan.ArchiveRepository `
@@ -95,6 +99,9 @@ function Invoke-CgrExistingDestinationReplacement {
                 $archive.FullName
             )
         }
+        if ($RecoveryIntent) {
+            Set-CgrRecoveryIntentStage -Intent $RecoveryIntent -Stage 'ArchiveRepository' -Outcome Verified -Repository $archive.FullName -RepositoryId $archiveRepositoryId -RepositoryNodeId $archiveRepositoryNodeId
+        }
         $completedSteps.Add([pscustomobject] @{
                 Order = 2
                 Name = 'VerifyArchivedDestinationIdentity'
@@ -103,10 +110,14 @@ function Invoke-CgrExistingDestinationReplacement {
             })
 
         $failureStage = 'CreateReplacementRepository'
+        if ($RecoveryIntent) {
+            Set-CgrRecoveryIntentStage -Intent $RecoveryIntent -Stage 'CreateRepository' -Outcome AttemptedUnknown -Repository $Plan.DestinationRepository
+        }
         $replacement = New-CgrGitHubRepository `
             -Repository $Plan.DestinationRepository `
             -Visibility $Plan.DestinationVisibility `
-            -HostName $HostName
+            -HostName $HostName `
+            -RecoveryIntent $RecoveryIntent
         $completedSteps.Add([pscustomobject] @{
                 Order = 3
                 Name = 'CreateReplacementRepository'
@@ -132,14 +143,14 @@ function Invoke-CgrExistingDestinationReplacement {
                 -Plan $Plan `
                 -SourceRepository $SourceRepository `
                 -DestinationRepository $replacement `
-                -HostName $HostName
+                -HostName $HostName -RecoveryIntent $RecoveryIntent
         }
         else {
             Invoke-CgrNewDestinationSnapshot `
                 -Plan $Plan `
                 -SourceRepository $SourceRepository `
                 -DestinationRepository $replacement `
-                -HostName $HostName
+                -HostName $HostName -RecoveryIntent $RecoveryIntent
         }
 
         $nextOrder = 5
@@ -182,14 +193,21 @@ function Invoke-CgrExistingDestinationReplacement {
         return $result
     }
     catch {
+        $originalError = $_
         if ($failureStage -eq 'ValidateApprovedDestinationState') { throw }
         $recoveryReportPath = $null
         try {
-            $releasePreservation = if ($Plan.ContentMode -eq 'Snapshot' -and $replacement) {
-                Get-CgrSnapshotReleasePreservationEvidence -Plan $Plan -DestinationRepository $replacement -HostName $HostName
+            $releasePreservation = $null
+            try {
+                $releasePreservation = if ($Plan.ContentMode -eq 'Snapshot' -and $replacement) {
+                    Get-CgrSnapshotReleasePreservationEvidence -Plan $Plan -DestinationRepository $replacement -HostName $HostName
+                }
+                else {
+                    $null
+                }
             }
-            else {
-                $null
+            catch {
+                Write-Warning (Protect-CgrDiagnosticText -Text "Additional release evidence could not be collected: $(Protect-CgrDiagnosticText -Exception $_.Exception)")
             }
             $recoveryReportPath = Write-CgrExistingDestinationRecoveryReport `
                 -Plan $Plan `
@@ -198,11 +216,11 @@ function Invoke-CgrExistingDestinationReplacement {
                 -ArchiveRepository $archive `
                 -DestinationRepository $replacement `
                 -FailureStage $failureStage `
-                -ErrorRecord $_ `
+                -ErrorRecord $originalError `
                 -CompletedSteps @($completedSteps) `
                 -ReleasePreservation $releasePreservation `
                 -SnapshotResult $(if ($Plan.ContentMode -eq 'Snapshot') { $result } else { $null }) `
-                -PreferredReportPath $ReportPath
+                -PreferredReportPath $ReportPath -RecoveryIntent $RecoveryIntent
         }
         catch {
             Write-Warning (Protect-CgrDiagnosticText -Text "Existing-destination replacement failed after mutation began, and the recovery report could not be written. Recovery reporting error: $(Protect-CgrDiagnosticText -Exception $_.Exception)")

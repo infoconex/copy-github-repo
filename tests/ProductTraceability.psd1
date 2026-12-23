@@ -120,7 +120,7 @@
         }
         'SCN-DEST-PARTIAL-01' = @{
             Classification = 'Required'
-            AutomatedEvidence = @('tests/integration/ExistingDestinationReplacement.Tests.ps1', 'tests/integration/Recovery.Tests.ps1')
+            AutomatedEvidence = @('tests/integration/ExistingDestinationReplacement.Tests.ps1', 'tests/integration/Recovery.Tests.ps1', 'tests/integration/RecoveryIntent.Tests.ps1')
             LiveValidation = 'Required'
             LiveEvidence = @('tests/e2e/Invoke-RecoveryEndToEndTests.ps1')
             LiveEvidenceStatus = 'ScopedOptIn'
@@ -134,7 +134,7 @@
         }
         'SCN-SAME-SAFETY-01' = @{
             Classification = 'Required'
-            AutomatedEvidence = @('tests/integration/SameNameSafety.Tests.ps1', 'tests/integration/SameNamePublic.Tests.ps1')
+            AutomatedEvidence = @('tests/integration/SameNameSafety.Tests.ps1', 'tests/integration/SameNamePublic.Tests.ps1', 'tests/integration/RecoveryIntent.Tests.ps1')
             LiveValidation = 'Required'
             LiveEvidence = @('tests/e2e/Invoke-SameNameEndToEndTests.ps1')
         }
@@ -228,7 +228,7 @@
         }
         'SCN-RECOVER-RECOVERY-01' = @{
             Classification = 'Required'
-            AutomatedEvidence = @('tests/integration/Recovery.Tests.ps1', 'tests/integration/RecoveryDiagnosticRedaction.Tests.ps1', 'tests/integration/ReplacementExecutionEvidence.Tests.ps1', 'tests/unit/FullHistoryReleaseOrchestration.Tests.ps1')
+            AutomatedEvidence = @('tests/integration/Recovery.Tests.ps1', 'tests/integration/RecoveryDiagnosticRedaction.Tests.ps1', 'tests/integration/RecoveryIntent.Tests.ps1', 'tests/integration/ReplacementExecutionEvidence.Tests.ps1', 'tests/unit/FullHistoryReleaseOrchestration.Tests.ps1')
             LiveValidation = 'Required'
             LiveEvidence = @()
             LiveEvidenceStatus = 'PendingSafeFixture'

@@ -91,6 +91,10 @@ Do not add author, creation-date, last-modified, or change-history headers. Git 
 | `New-CgrMigrationPlan` | **Inline tier.** Creates the immutable reviewed plan, source-state evidence, optional approved-release selection, replacement mode, and ordered safety steps without performing migration mutation. |
 | `New-CgrSnapshotReleaseCheckpointPlan` | **Inline tier.** Converts the already-approved Snapshot release selection into immutable tag/ref/tree evidence and a deterministic ancestry-ordered checkpoint sequence, coalescing duplicate targets and failing closed on incompatible release-to-release or release-to-HEAD topology without performing mutation. |
 | `New-CgrWizardActivitySink` | Creates the wizard activity adapter used to render structured progress events. |
+| `Initialize-CgrRecoveryIntent` | Creates the unique durable intent record before repository mutation. |
+| `Get-CgrRecoveryIntentStage` | Reads the latest recovery-stage outcome, including any observation whose persistence failed. |
+| `Set-CgrRecoveryIntentStage` | Persists recovery events and retains any unpersisted observation for the failure report. |
+| `Write-CgrRecoveryIntent` | Flushes and atomically replaces the local recovery intent snapshot. |
 | `Protect-CgrDiagnosticText` | Redacts supported credential patterns in diagnostic text and nested exception messages before presentation or persistence. |
 | `Protect-CgrRecoveryReportJson` | Protects diagnostic string values in serialized recovery evidence while retaining its JSON structure. |
 | `Read-CgrWizardChoice` | Reads a bounded menu choice with default/help/navigation behavior suitable for mocked tests. |

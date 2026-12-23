@@ -22,7 +22,8 @@ function Invoke-CgrSameNameSnapshotReplacement {
         [Parameter(Mandatory)] [psobject] $Plan,
         [Parameter(Mandatory)] [psobject] $SourceRepository,
         [ValidateNotNullOrEmpty()] [string] $HostName = 'github.com',
-        [string] $ReportPath
+        [string] $ReportPath,
+        [AllowNull()] [psobject] $RecoveryIntent
     )
 
     $completedSteps = [System.Collections.Generic.List[object]]::new()
@@ -56,7 +57,13 @@ function Invoke-CgrSameNameSnapshotReplacement {
         Assert-CgrApprovedSourceState -Repository $SourceRepository -SourceState $sourceState | Out-Null
 
         $failureStage = 'PreserveSourceAsArchive'
+        if ($RecoveryIntent) {
+            Set-CgrRecoveryIntentStage -Intent $RecoveryIntent -Stage 'ArchiveRepository' -Outcome AttemptedUnknown -Repository $Plan.ArchiveRepository -RepositoryId $sourceRepositoryId -RepositoryNodeId $sourceRepositoryNodeId
+        }
         $archive = Rename-CgrGitHubRepository -SourceRepository $SourceRepository -ArchiveRepository $Plan.ArchiveRepository -HostName $HostName
+        if ($RecoveryIntent) {
+            Set-CgrRecoveryIntentStage -Intent $RecoveryIntent -Stage 'ArchiveRepository' -Outcome Verified -Repository $archive.FullName -RepositoryId $archive.Id -RepositoryNodeId $archive.NodeId
+        }
         $completedSteps.Add([pscustomobject] @{ Order = 1; Name = 'PreserveSourceAsArchive'; MutatedGitHub = $true; Verified = $true })
 
         $failureStage = 'VerifyArchivedSource'
@@ -64,7 +71,10 @@ function Invoke-CgrSameNameSnapshotReplacement {
         $completedSteps.Add([pscustomobject] @{ Order = 2; Name = 'VerifyArchivedSource'; MutatedGitHub = $false; Verified = $true })
 
         $failureStage = 'CreateReplacementRepository'
-        $destination = New-CgrGitHubRepository -Repository $Plan.DestinationRepository -Visibility $Plan.DestinationVisibility -HostName $HostName
+        if ($RecoveryIntent) {
+            Set-CgrRecoveryIntentStage -Intent $RecoveryIntent -Stage 'CreateRepository' -Outcome AttemptedUnknown -Repository $Plan.DestinationRepository
+        }
+        $destination = New-CgrGitHubRepository -Repository $Plan.DestinationRepository -Visibility $Plan.DestinationVisibility -HostName $HostName -RecoveryIntent $RecoveryIntent
         $completedSteps.Add([pscustomobject] @{ Order = 3; Name = 'CreateReplacementRepository'; MutatedGitHub = $true; Verified = $true })
 
         $failureStage = 'VerifyReplacementRepositoryIdentity'
@@ -72,6 +82,9 @@ function Invoke-CgrSameNameSnapshotReplacement {
         $completedSteps.Add([pscustomobject] @{ Order = 4; Name = 'VerifyReplacementRepositoryIdentity'; MutatedGitHub = $false; Verified = $true })
 
         $failureStage = 'CopySnapshot'
+        if ($RecoveryIntent) {
+            Set-CgrRecoveryIntentStage -Intent $RecoveryIntent -Stage 'ExecuteMigration' -Outcome AttemptedUnknown -Repository $destination.FullName
+        }
         $snapshot = @(Copy-CgrRepositorySnapshot -SourceRepository $archive -DestinationRepository $destination -BranchName $Plan.SourceDefaultBranch -CommitMessage $Plan.CommitMessage -ApprovedSourceState $sourceState -ReleaseCheckpointPlan $releaseCheckpointPlan -RecoveryGeneratedCommits $snapshotGeneratedCommitProgress)[-1]
         $snapshotRootCommitSha = Get-CgrObjectProperty -InputObject $snapshot -Name 'RootCommitSha'
         if ($null -eq $snapshotRootCommitSha) { $snapshotRootCommitSha = Get-CgrObjectProperty -InputObject $snapshot -Name 'CommitSha' }
@@ -226,20 +239,30 @@ function Invoke-CgrSameNameSnapshotReplacement {
         }
 
         if ($ReportPath) { $failureStage = 'WriteCompletionReport'; Write-CgrMigrationExecutionReport -Result $executionResult -Path $ReportPath | Out-Null }
+        if ($RecoveryIntent) {
+            Set-CgrRecoveryIntentStage -Intent $RecoveryIntent -Stage 'ExecuteMigration' -Outcome ResponseReceived -Repository $destination.FullName
+        }
         return $executionResult
     }
     catch {
+        $originalError = $_
         $recoveryReportPath = $null
         try {
             $recoveryDestination = if ($verifiedDestination) { $verifiedDestination } else { $destination }
-            $releasePreservation = Get-CgrSnapshotReleasePreservationEvidence `
-                -Plan $Plan `
-                -DestinationRepository $recoveryDestination `
-                -SnapshotCopyResult $snapshot `
-                -ReleaseRestoreResult $releases `
-                -GeneratedCommitProgress @($snapshotGeneratedCommitProgress) `
-                -HostName $HostName
-            $recoveryReportPath = Write-CgrSameNameRecoveryReport -Plan $Plan -SourceRepositoryId $sourceRepositoryId -ArchiveRepository $archive -DestinationRepository $destination -FailureStage $failureStage -ErrorRecord $_ -CompletedSteps @($completedSteps) -SourceCommitSha $(if ($sourceState) { Get-CgrObjectProperty -InputObject $sourceState -Name 'CommitSha' } else { $null }) -SourceTreeSha $(if ($sourceState) { Get-CgrObjectProperty -InputObject $sourceState -Name 'TreeSha' } else { $null }) -DestinationRootCommitSha $snapshotRootCommitSha -DestinationTreeSha $(if ($snapshot) { Get-CgrObjectProperty -InputObject $snapshot -Name 'TreeSha' } else { $null }) -ReleasePreservation $releasePreservation -PreferredReportPath $ReportPath
+            $releasePreservation = $null
+            try {
+                $releasePreservation = Get-CgrSnapshotReleasePreservationEvidence `
+                    -Plan $Plan `
+                    -DestinationRepository $recoveryDestination `
+                    -SnapshotCopyResult $snapshot `
+                    -ReleaseRestoreResult $releases `
+                    -GeneratedCommitProgress @($snapshotGeneratedCommitProgress) `
+                    -HostName $HostName
+            }
+            catch {
+                Write-Warning (Protect-CgrDiagnosticText -Text "Additional release evidence could not be collected: $(Protect-CgrDiagnosticText -Exception $_.Exception)")
+            }
+            $recoveryReportPath = Write-CgrSameNameRecoveryReport -Plan $Plan -SourceRepositoryId $sourceRepositoryId -ArchiveRepository $archive -DestinationRepository $destination -FailureStage $failureStage -ErrorRecord $originalError -CompletedSteps @($completedSteps) -SourceCommitSha $(if ($sourceState) { Get-CgrObjectProperty -InputObject $sourceState -Name 'CommitSha' } else { $null }) -SourceTreeSha $(if ($sourceState) { Get-CgrObjectProperty -InputObject $sourceState -Name 'TreeSha' } else { $null }) -DestinationRootCommitSha $snapshotRootCommitSha -DestinationTreeSha $(if ($snapshot) { Get-CgrObjectProperty -InputObject $snapshot -Name 'TreeSha' } else { $null }) -ReleasePreservation $releasePreservation -PreferredReportPath $ReportPath -RecoveryIntent $RecoveryIntent
         }
         catch { Write-Warning (Protect-CgrDiagnosticText -Text "Same-name replacement failed after mutation began, and the recovery report could not be written. Recovery reporting error: $(Protect-CgrDiagnosticText -Exception $_.Exception)") }
         if ($recoveryReportPath) { Write-Warning (Protect-CgrDiagnosticText -Text "Same-name replacement failed. Recovery report: $recoveryReportPath") }

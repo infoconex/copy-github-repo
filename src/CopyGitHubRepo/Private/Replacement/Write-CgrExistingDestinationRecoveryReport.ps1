@@ -28,7 +28,8 @@ function Write-CgrExistingDestinationRecoveryReport {
         [AllowNull()]
         [psobject] $SnapshotResult,
 
-        [string] $PreferredReportPath
+        [string] $PreferredReportPath,
+        [AllowNull()] [psobject] $RecoveryIntent
     )
 
     $reportPath = if (-not [string]::IsNullOrWhiteSpace($PreferredReportPath)) {
@@ -49,6 +50,12 @@ function Write-CgrExistingDestinationRecoveryReport {
     $archiveRepositoryNodeId = if ($ArchiveRepository) { Get-CgrObjectProperty -InputObject $ArchiveRepository -Name 'NodeId' } else { $null }
     $replacementRepositoryId = if ($DestinationRepository) { Get-CgrObjectProperty -InputObject $DestinationRepository -Name 'Id' } else { $null }
     $replacementRepositoryNodeId = if ($DestinationRepository) { Get-CgrObjectProperty -InputObject $DestinationRepository -Name 'NodeId' } else { $null }
+    $archiveEvent = Get-CgrRecoveryIntentStage -Intent $RecoveryIntent -Stage 'ArchiveRepository'
+    $createEvent = Get-CgrRecoveryIntentStage -Intent $RecoveryIntent -Stage 'CreateRepository'
+    if ($null -eq $replacementRepositoryId -and $createEvent -and $createEvent.Outcome -eq 'ResponseReceived') {
+        $replacementRepositoryId = $createEvent.RepositoryId
+        $replacementRepositoryNodeId = $createEvent.RepositoryNodeId
+    }
     $archiveIdentityPreserved = $null -ne $archiveRepositoryId -and $null -ne $OriginalDestinationRepositoryId -and $archiveRepositoryId -eq $OriginalDestinationRepositoryId
     $replacementDistinct = $null -ne $replacementRepositoryId -and $null -ne $OriginalDestinationRepositoryId -and $replacementRepositoryId -ne $OriginalDestinationRepositoryId
     $lastCompletedStep = @($CompletedSteps | Sort-Object Order | Select-Object -Last 1)
@@ -202,9 +209,20 @@ function Write-CgrExistingDestinationRecoveryReport {
     }
     else { $null }
 
+    $intentEvidence = if ($RecoveryIntent) {
+        [pscustomobject] @{
+            Path = $RecoveryIntent.Path
+            OperationId = $RecoveryIntent.Record.OperationId
+            Events = @($RecoveryIntent.Record.Events)
+            UnpersistedObservation = $RecoveryIntent.UnpersistedObservation
+        }
+    }
+    else { $null }
+
     $recoveryResult = [pscustomobject] @{
         PSTypeName = 'CopyGitHubRepo.ExistingDestinationRecoveryResult'
         SchemaVersion = 1
+        RecoveryIntent = $intentEvidence
         Status = 'ExistingDestinationReplacementFailed'
         RecordedAtUtc = [DateTimeOffset]::UtcNow.ToString('o')
         SourceRepository = $Plan.SourceRepository
@@ -216,7 +234,7 @@ function Write-CgrExistingDestinationRecoveryReport {
         ArchiveRepositoryId = $archiveRepositoryId
         ArchiveRepositoryNodeId = $archiveRepositoryNodeId
         ArchivedOriginalIdentityPreserved = $archiveIdentityPreserved
-        ReplacementRepository = if ($DestinationRepository) { $DestinationRepository.FullName } else { $null }
+        ReplacementRepository = if ($DestinationRepository) { $DestinationRepository.FullName } elseif ($createEvent -and $createEvent.Outcome -eq 'ResponseReceived') { $createEvent.Repository } else { $null }
         ReplacementRepositoryId = $replacementRepositoryId
         ReplacementRepositoryNodeId = $replacementRepositoryNodeId
         ReplacementHasDistinctIdentity = $replacementDistinct
@@ -232,10 +250,10 @@ function Write-CgrExistingDestinationRecoveryReport {
         ReleasePreservation = $ReleasePreservation
         Recovery = [pscustomobject] @{
             ExistingDestinationWasDeleted = $false
-            ExistingDestinationPreservedAsArchive = [bool] $ArchiveRepository
+            ExistingDestinationPreservedAsArchive = if ($archiveEvent -and $archiveEvent.Outcome -eq 'AttemptedUnknown') { $null } else { [bool] $ArchiveRepository }
             ArchivedOriginalIdentityPreserved = $archiveIdentityPreserved
             ArchiveRepository = if ($ArchiveRepository) { $ArchiveRepository.FullName } else { $Plan.ArchiveRepository }
-            ReplacementWasCreated = [bool] $DestinationRepository
+            ReplacementWasCreated = if ($createEvent -and $createEvent.Outcome -eq 'AttemptedUnknown') { $null } elseif ($createEvent -and $createEvent.Outcome -eq 'ResponseReceived') { $true } else { [bool] $DestinationRepository }
             ReplacementHasDistinctIdentity = $replacementDistinct
             AutomaticDeletionAttempted = $false
             AutomaticRollbackAttempted = $false

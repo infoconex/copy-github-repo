@@ -24,7 +24,7 @@ function Test-CgrGitHubRepositoryExistence {
     }
 
     $message = "GitHub CLI API request failed while checking '$normalizedRepository'. $($result.ErrorText)"
-    $exception = [System.InvalidOperationException]::new($message.Trim())
+    $exception = [System.InvalidOperationException]::new((Protect-CgrDiagnosticText -Text $message.Trim()))
     $errorRecord = [System.Management.Automation.ErrorRecord]::new(
         $exception,
         'GitHubRepositoryExistenceCheckFailed',

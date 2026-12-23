@@ -32,7 +32,7 @@ function Assert-CgrApprovedDestinationState {
         $expectedName.Split('/')[0] -ne $expectedArchive.Split('/')[0]) {
         $message = "The approved plan for '$planName' lacks valid immutable destination identity or matching archive intent. Recreate and review the plan before execution."
         $errorRecord = [System.Management.Automation.ErrorRecord]::new(
-            [System.InvalidOperationException]::new($message),
+            [System.InvalidOperationException]::new((Protect-CgrDiagnosticText -Text $message)),
             'ApprovedDestinationStateMissing',
             [System.Management.Automation.ErrorCategory]::InvalidData,
             $planName
@@ -53,7 +53,7 @@ function Assert-CgrApprovedDestinationState {
         ($null -ne $sourceId -and $actualId -eq $sourceId)) {
         $message = "Destination repository '$expectedName' does not match the approved immutable identity (repository ID $expectedId). No archive or replacement may be performed from this plan. Recreate and review the plan."
         $errorRecord = [System.Management.Automation.ErrorRecord]::new(
-            [System.InvalidOperationException]::new($message),
+            [System.InvalidOperationException]::new((Protect-CgrDiagnosticText -Text $message)),
             'DestinationStateChangedSincePlanning',
             [System.Management.Automation.ErrorCategory]::InvalidResult,
             $expectedName

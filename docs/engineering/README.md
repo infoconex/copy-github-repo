@@ -16,5 +16,6 @@ Contributor, maintainer, engineering-standard, quality, and documentation-govern
 - [Quality strategy](quality-strategy.md)
 - [Scale characterization](scale-characterization.md)
 - [GitHub API retry policy](github-api-retry-policy.md)
+- [Diagnostic credential protection](diagnostic-credential-protection.md)
 
 Repository-level contributor guidance remains in [CONTRIBUTING.md](../../CONTRIBUTING.md).

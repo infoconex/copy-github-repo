@@ -38,7 +38,7 @@ function Copy-CgrRepositoryFullHistory {
         $gitLfsVersionResult = Invoke-CgrNativeCommand -FilePath 'git' -ArgumentList @('lfs', 'version')
         if ($gitLfsVersionResult.ExitCode -ne 0) {
             $message = 'Git LFS is required for FullHistory migration so LFS object availability can be preserved and verified across all branches and tags.'
-            $exception = [System.InvalidOperationException]::new($message)
+            $exception = [System.InvalidOperationException]::new((Protect-CgrDiagnosticText -Text $message))
             $errorRecord = [System.Management.Automation.ErrorRecord]::new($exception, 'GitLfsRequiredForFullHistory', [System.Management.Automation.ErrorCategory]::ResourceUnavailable, 'git-lfs')
             $PSCmdlet.ThrowTerminatingError($errorRecord)
         }
@@ -48,7 +48,7 @@ function Copy-CgrRepositoryFullHistory {
         if ($cloneResult.ExitCode -ne 0) {
             Send-CgrActivityEvent -Name 'CloneFullHistory' -State Failed -Message "Clone full Git history from '$($SourceRepository.FullName)'"
             $message = "Git failed to clone full history from '$($SourceRepository.FullName)'. $($cloneResult.ErrorText)"
-            $exception = [System.InvalidOperationException]::new($message.Trim())
+            $exception = [System.InvalidOperationException]::new((Protect-CgrDiagnosticText -Text $message.Trim()))
             $errorRecord = [System.Management.Automation.ErrorRecord]::new($exception, 'SourceFullHistoryCloneFailed', [System.Management.Automation.ErrorCategory]::InvalidOperation, $SourceRepository.FullName)
             $PSCmdlet.ThrowTerminatingError($errorRecord)
         }
@@ -59,7 +59,7 @@ function Copy-CgrRepositoryFullHistory {
         if ($lfsListResult.ExitCode -ne 0) {
             Send-CgrActivityEvent -Name 'InspectGitLfs' -State Failed -Message "Inspect Git LFS content in '$($SourceRepository.FullName)'"
             $message = "Git LFS failed to enumerate tracked paths in '$($SourceRepository.FullName)'. $($lfsListResult.ErrorText)"
-            $exception = [System.InvalidOperationException]::new($message.Trim())
+            $exception = [System.InvalidOperationException]::new((Protect-CgrDiagnosticText -Text $message.Trim()))
             $errorRecord = [System.Management.Automation.ErrorRecord]::new($exception, 'SourceFullHistoryGitLfsListFailed', [System.Management.Automation.ErrorCategory]::InvalidOperation, $SourceRepository.FullName)
             $PSCmdlet.ThrowTerminatingError($errorRecord)
         }
@@ -80,7 +80,7 @@ function Copy-CgrRepositoryFullHistory {
             if ($lfsFetchResult.ExitCode -ne 0) {
                 Send-CgrActivityEvent -Name 'FetchGitLfs' -State Failed -Message "Fetch reachable Git LFS objects from '$($SourceRepository.FullName)'"
                 $message = "Git LFS failed to fetch all reachable objects from '$($SourceRepository.FullName)'. $($lfsFetchResult.ErrorText)"
-                $exception = [System.InvalidOperationException]::new($message.Trim())
+                $exception = [System.InvalidOperationException]::new((Protect-CgrDiagnosticText -Text $message.Trim()))
                 $errorRecord = [System.Management.Automation.ErrorRecord]::new($exception, 'SourceFullHistoryGitLfsFetchFailed', [System.Management.Automation.ErrorCategory]::InvalidOperation, $SourceRepository.FullName)
                 $PSCmdlet.ThrowTerminatingError($errorRecord)
             }
@@ -98,7 +98,7 @@ function Copy-CgrRepositoryFullHistory {
         $addRemoteResult = Invoke-CgrNativeCommand -FilePath 'git' -ArgumentList @('-C', $sourcePath, 'remote', 'add', $destinationRemoteName, $DestinationRepository.CloneUrl)
         if ($addRemoteResult.ExitCode -ne 0) {
             $message = "Git failed to configure destination '$($DestinationRepository.FullName)' for FullHistory migration. $($addRemoteResult.ErrorText)"
-            $exception = [System.InvalidOperationException]::new($message.Trim())
+            $exception = [System.InvalidOperationException]::new((Protect-CgrDiagnosticText -Text $message.Trim()))
             $errorRecord = [System.Management.Automation.ErrorRecord]::new($exception, 'DestinationFullHistoryRemoteConfigurationFailed', [System.Management.Automation.ErrorCategory]::InvalidOperation, $DestinationRepository.FullName)
             $PSCmdlet.ThrowTerminatingError($errorRecord)
         }
@@ -109,7 +109,7 @@ function Copy-CgrRepositoryFullHistory {
             if ($lfsPushResult.ExitCode -ne 0) {
                 Send-CgrActivityEvent -Name 'PushGitLfs' -State Failed -Message "Publish Git LFS objects to '$($DestinationRepository.FullName)'"
                 $message = "Git LFS failed to push all reachable objects to '$($DestinationRepository.FullName)'. $($lfsPushResult.ErrorText)"
-                $exception = [System.InvalidOperationException]::new($message.Trim())
+                $exception = [System.InvalidOperationException]::new((Protect-CgrDiagnosticText -Text $message.Trim()))
                 $errorRecord = [System.Management.Automation.ErrorRecord]::new($exception, 'DestinationFullHistoryGitLfsPushFailed', [System.Management.Automation.ErrorCategory]::InvalidOperation, $DestinationRepository.FullName)
                 $PSCmdlet.ThrowTerminatingError($errorRecord)
             }
@@ -121,7 +121,7 @@ function Copy-CgrRepositoryFullHistory {
         if ($branchPushResult.ExitCode -ne 0) {
             Send-CgrActivityEvent -Name 'PublishFullHistoryBranches' -State Failed -Message "Publish FullHistory branches to '$($DestinationRepository.FullName)'"
             $message = "Git failed to push branches to '$($DestinationRepository.FullName)'. $($branchPushResult.ErrorText)"
-            $exception = [System.InvalidOperationException]::new($message.Trim())
+            $exception = [System.InvalidOperationException]::new((Protect-CgrDiagnosticText -Text $message.Trim()))
             $errorRecord = [System.Management.Automation.ErrorRecord]::new($exception, 'DestinationFullHistoryBranchPushFailed', [System.Management.Automation.ErrorCategory]::InvalidOperation, $DestinationRepository.FullName)
             $PSCmdlet.ThrowTerminatingError($errorRecord)
         }
@@ -132,7 +132,7 @@ function Copy-CgrRepositoryFullHistory {
         if ($tagPushResult.ExitCode -ne 0) {
             Send-CgrActivityEvent -Name 'PublishFullHistoryTags' -State Failed -Message "Publish FullHistory tags to '$($DestinationRepository.FullName)'"
             $message = "Git failed to push tags to '$($DestinationRepository.FullName)'. $($tagPushResult.ErrorText)"
-            $exception = [System.InvalidOperationException]::new($message.Trim())
+            $exception = [System.InvalidOperationException]::new((Protect-CgrDiagnosticText -Text $message.Trim()))
             $errorRecord = [System.Management.Automation.ErrorRecord]::new($exception, 'DestinationFullHistoryTagPushFailed', [System.Management.Automation.ErrorCategory]::InvalidOperation, $DestinationRepository.FullName)
             $PSCmdlet.ThrowTerminatingError($errorRecord)
         }
@@ -143,7 +143,7 @@ function Copy-CgrRepositoryFullHistory {
             -ArgumentList @('api', '--hostname', $HostName, '-X', 'PATCH', "repos/$($DestinationRepository.FullName)", '-f', "default_branch=$($SourceRepository.DefaultBranch)")
         if ($defaultBranchResult.ExitCode -ne 0) {
             $message = "GitHub failed to set default branch '$($SourceRepository.DefaultBranch)' on '$($DestinationRepository.FullName)'. $($defaultBranchResult.ErrorText)"
-            $exception = [System.InvalidOperationException]::new($message.Trim())
+            $exception = [System.InvalidOperationException]::new((Protect-CgrDiagnosticText -Text $message.Trim()))
             $errorRecord = [System.Management.Automation.ErrorRecord]::new($exception, 'DestinationFullHistoryDefaultBranchUpdateFailed', [System.Management.Automation.ErrorCategory]::InvalidOperation, $DestinationRepository.FullName)
             $PSCmdlet.ThrowTerminatingError($errorRecord)
         }

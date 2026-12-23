@@ -228,7 +228,7 @@
         }
         'SCN-RECOVER-RECOVERY-01' = @{
             Classification = 'Required'
-            AutomatedEvidence = @('tests/integration/Recovery.Tests.ps1', 'tests/integration/ReplacementExecutionEvidence.Tests.ps1', 'tests/unit/FullHistoryReleaseOrchestration.Tests.ps1')
+            AutomatedEvidence = @('tests/integration/Recovery.Tests.ps1', 'tests/integration/RecoveryDiagnosticRedaction.Tests.ps1', 'tests/integration/ReplacementExecutionEvidence.Tests.ps1', 'tests/unit/FullHistoryReleaseOrchestration.Tests.ps1')
             LiveValidation = 'Required'
             LiveEvidence = @()
             LiveEvidenceStatus = 'PendingSafeFixture'
@@ -236,13 +236,13 @@
         }
         'SCN-API-RESILIENCE-01' = @{
             Classification = 'Required'
-            AutomatedEvidence = @('tests/unit/GitHubApiAdapters.Tests.ps1')
+            AutomatedEvidence = @('tests/unit/GitHubApiAdapters.Tests.ps1', 'tests/unit/DiagnosticRedaction.Tests.ps1')
             LiveValidation = 'NotRequired'
             LiveEvidence = @()
         }
         'SCN-NATIVE-RESILIENCE-01' = @{
             Classification = 'Required'
-            AutomatedEvidence = @('tests/unit/NativeCommandStreams.Tests.ps1')
+            AutomatedEvidence = @('tests/unit/NativeCommandStreams.Tests.ps1', 'tests/unit/DiagnosticRedaction.Tests.ps1')
             LiveValidation = 'NotRequired'
             LiveEvidence = @()
         }

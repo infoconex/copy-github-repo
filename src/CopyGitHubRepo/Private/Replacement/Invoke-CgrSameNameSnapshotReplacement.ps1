@@ -241,8 +241,8 @@ function Invoke-CgrSameNameSnapshotReplacement {
                 -HostName $HostName
             $recoveryReportPath = Write-CgrSameNameRecoveryReport -Plan $Plan -SourceRepositoryId $sourceRepositoryId -ArchiveRepository $archive -DestinationRepository $destination -FailureStage $failureStage -ErrorRecord $_ -CompletedSteps @($completedSteps) -SourceCommitSha $(if ($sourceState) { Get-CgrObjectProperty -InputObject $sourceState -Name 'CommitSha' } else { $null }) -SourceTreeSha $(if ($sourceState) { Get-CgrObjectProperty -InputObject $sourceState -Name 'TreeSha' } else { $null }) -DestinationRootCommitSha $snapshotRootCommitSha -DestinationTreeSha $(if ($snapshot) { Get-CgrObjectProperty -InputObject $snapshot -Name 'TreeSha' } else { $null }) -ReleasePreservation $releasePreservation -PreferredReportPath $ReportPath
         }
-        catch { Write-Warning "Same-name replacement failed after mutation began, and the recovery report could not be written. Recovery reporting error: $($_.Exception.Message)" }
-        if ($recoveryReportPath) { Write-Warning "Same-name replacement failed. Recovery report: $recoveryReportPath" }
+        catch { Write-Warning (Protect-CgrDiagnosticText -Text "Same-name replacement failed after mutation began, and the recovery report could not be written. Recovery reporting error: $(Protect-CgrDiagnosticText -Exception $_.Exception)") }
+        if ($recoveryReportPath) { Write-Warning (Protect-CgrDiagnosticText -Text "Same-name replacement failed. Recovery report: $recoveryReportPath") }
         throw
     }
 }

@@ -33,7 +33,7 @@ function New-CgrGitHubRepository {
     if ($result.ExitCode -ne 0) {
         Send-CgrActivityEvent -Name 'CreateRepository' -State Failed -Message "Create repository '$normalizedRepository'"
         $message = "GitHub CLI failed to create repository '$normalizedRepository'. $($result.ErrorText)"
-        $exception = [System.InvalidOperationException]::new($message.Trim())
+        $exception = [System.InvalidOperationException]::new((Protect-CgrDiagnosticText -Text $message.Trim()))
         $errorRecord = [System.Management.Automation.ErrorRecord]::new(
             $exception,
             'GitHubRepositoryCreateFailed',
@@ -58,7 +58,7 @@ function New-CgrGitHubRepository {
             $actionsEnabled = [bool] (Get-CgrObjectProperty -InputObject $permissions -Name 'enabled')
             if ($actionsEnabled) {
                 $message = "The GitHub Pages workflow activation guard could not be verified for '$normalizedRepository'. Migration cannot safely publish repository content."
-                $exception = [System.InvalidOperationException]::new($message)
+                $exception = [System.InvalidOperationException]::new((Protect-CgrDiagnosticText -Text $message))
                 $errorRecord = [System.Management.Automation.ErrorRecord]::new(
                     $exception,
                     'PagesWorkflowActivationGuardVerificationFailed',

@@ -70,7 +70,7 @@ function Assert-CgrApprovedSourceState {
 
     if (-not $stateMatches) {
         $message = "Source repository '$expectedRepository' changed after the approved repository copy plan was created. No further mutation is allowed from this plan. Recreate and review the plan before executing it."
-        $exception = [System.InvalidOperationException]::new($message)
+        $exception = [System.InvalidOperationException]::new((Protect-CgrDiagnosticText -Text $message))
         $errorRecord = [System.Management.Automation.ErrorRecord]::new(
             $exception,
             'SourceStateChangedSincePlanning',

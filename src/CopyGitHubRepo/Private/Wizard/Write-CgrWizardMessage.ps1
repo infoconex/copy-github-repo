@@ -11,6 +11,10 @@ function Write-CgrWizardMessage {
         [string] $Style = 'Normal'
     )
 
+    if ($Status -in @('Fail', 'Error', 'Warning', 'Info')) {
+        $Message = Protect-CgrDiagnosticText -Text $Message
+    }
+
     if ($Status -ne 'None') {
         $Host.UI.WriteLine((Format-CgrConsoleStatus -Status $Status -Message $Message))
         return

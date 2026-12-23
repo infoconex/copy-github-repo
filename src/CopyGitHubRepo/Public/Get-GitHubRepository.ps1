@@ -117,7 +117,7 @@ function Get-GitHubRepository {
     }
 
     if (-not $prerequisites.Authentication.Authenticated) {
-        $exception = [System.InvalidOperationException]::new($prerequisites.Authentication.Message)
+        $exception = [System.InvalidOperationException]::new((Protect-CgrDiagnosticText -Text $prerequisites.Authentication.Message))
         $errorRecord = [System.Management.Automation.ErrorRecord]::new(
             $exception,
             'GitHubCliNotAuthenticated',

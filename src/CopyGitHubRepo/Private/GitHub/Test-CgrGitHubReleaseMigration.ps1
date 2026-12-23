@@ -111,7 +111,7 @@ function Test-CgrGitHubReleaseMigration {
             $pages = if ([string]::IsNullOrWhiteSpace($destinationReleaseJson)) { @() } else { @($destinationReleaseJson | ConvertFrom-Json -Depth 100) }
         }
         catch {
-            $diagnostic = Protect-CgrDiagnosticText -Text $_.Exception.Message
+            $diagnostic = Protect-CgrDiagnosticText -Exception $_.Exception
             $message = "Destination GitHub Release enumeration returned invalid JSON. $diagnostic"
             $exception = [System.InvalidOperationException]::new($message)
             $errorRecord = [System.Management.Automation.ErrorRecord]::new(
@@ -212,7 +212,7 @@ function Test-CgrGitHubReleaseMigration {
                 $destinationRelease = $destinationReleaseJson | ConvertFrom-Json -Depth 100
             }
             catch {
-                $diagnostic = Protect-CgrDiagnosticText -Text $_.Exception.Message
+                $diagnostic = Protect-CgrDiagnosticText -Exception $_.Exception
                 $message = "Destination GitHub Release '$tagName' returned invalid JSON during verification. $diagnostic"
                 $exception = [System.InvalidOperationException]::new($message)
                 $errorRecord = [System.Management.Automation.ErrorRecord]::new(
@@ -294,7 +294,7 @@ function Test-CgrGitHubReleaseMigration {
                 $destinationLatestTag = [string] $destinationLatest.tag_name
             }
             catch {
-                $diagnostic = Protect-CgrDiagnosticText -Text $_.Exception.Message
+                $diagnostic = Protect-CgrDiagnosticText -Exception $_.Exception
                 $message = "Destination latest GitHub Release returned invalid JSON during verification. $diagnostic"
                 $exception = [System.InvalidOperationException]::new($message)
                 $errorRecord = [System.Management.Automation.ErrorRecord]::new(

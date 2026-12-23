@@ -7,7 +7,7 @@ function Get-CgrRepositoryDefaultBranchTree {
 
     if ([string]::IsNullOrWhiteSpace([string] $Repository.DefaultBranch)) {
         $message = "Repository '$($Repository.FullName)' has no default branch whose tree can be inspected."
-        $exception = [System.InvalidOperationException]::new($message)
+        $exception = [System.InvalidOperationException]::new((Protect-CgrDiagnosticText -Text $message))
         $errorRecord = [System.Management.Automation.ErrorRecord]::new(
             $exception,
             'RepositoryDefaultBranchMissing',
@@ -25,7 +25,7 @@ function Get-CgrRepositoryDefaultBranchTree {
             -Environment @{ GIT_LFS_SKIP_SMUDGE = '1' }
         if ($cloneResult.ExitCode -ne 0) {
             $message = "Git failed to clone '$($Repository.FullName)' while reading its default-branch tree. $($cloneResult.ErrorText)"
-            $exception = [System.InvalidOperationException]::new($message.Trim())
+            $exception = [System.InvalidOperationException]::new((Protect-CgrDiagnosticText -Text $message.Trim()))
             $errorRecord = [System.Management.Automation.ErrorRecord]::new($exception, 'RepositoryTreeCloneFailed', [System.Management.Automation.ErrorCategory]::InvalidOperation, $Repository.FullName)
             $PSCmdlet.ThrowTerminatingError($errorRecord)
         }
@@ -33,7 +33,7 @@ function Get-CgrRepositoryDefaultBranchTree {
         $commitResult = Invoke-CgrNativeCommand -FilePath 'git' -ArgumentList @('-C', $tempPath, 'rev-parse', 'HEAD')
         if ($commitResult.ExitCode -ne 0 -or @($commitResult.Output).Count -eq 0) {
             $message = "Git failed to resolve the default-branch commit for '$($Repository.FullName)'. $($commitResult.ErrorText)"
-            $exception = [System.InvalidOperationException]::new($message.Trim())
+            $exception = [System.InvalidOperationException]::new((Protect-CgrDiagnosticText -Text $message.Trim()))
             $errorRecord = [System.Management.Automation.ErrorRecord]::new($exception, 'RepositoryCommitResolutionFailed', [System.Management.Automation.ErrorCategory]::InvalidData, $Repository.FullName)
             $PSCmdlet.ThrowTerminatingError($errorRecord)
         }
@@ -41,7 +41,7 @@ function Get-CgrRepositoryDefaultBranchTree {
         $treeResult = Invoke-CgrNativeCommand -FilePath 'git' -ArgumentList @('-C', $tempPath, 'rev-parse', 'HEAD^{tree}')
         if ($treeResult.ExitCode -ne 0 -or @($treeResult.Output).Count -eq 0) {
             $message = "Git failed to resolve the default-branch tree for '$($Repository.FullName)'. $($treeResult.ErrorText)"
-            $exception = [System.InvalidOperationException]::new($message.Trim())
+            $exception = [System.InvalidOperationException]::new((Protect-CgrDiagnosticText -Text $message.Trim()))
             $errorRecord = [System.Management.Automation.ErrorRecord]::new($exception, 'RepositoryTreeResolutionFailed', [System.Management.Automation.ErrorCategory]::InvalidData, $Repository.FullName)
             $PSCmdlet.ThrowTerminatingError($errorRecord)
         }
@@ -72,7 +72,7 @@ function Get-CgrRepositoryDefaultBranchTree {
             $gitLfsVersionResult = Invoke-CgrNativeCommand -FilePath 'git' -ArgumentList @('lfs', 'version')
             if ($gitLfsVersionResult.ExitCode -ne 0) {
                 $message = "Source repository '$($Repository.FullName)' uses Git LFS, but Git LFS is unavailable while capturing the approved Snapshot source state."
-                $exception = [System.InvalidOperationException]::new($message)
+                $exception = [System.InvalidOperationException]::new((Protect-CgrDiagnosticText -Text $message))
                 $errorRecord = [System.Management.Automation.ErrorRecord]::new($exception, 'GitLfsRequiredForSnapshotPlanning', [System.Management.Automation.ErrorCategory]::ResourceUnavailable, 'git-lfs')
                 $PSCmdlet.ThrowTerminatingError($errorRecord)
             }
@@ -80,7 +80,7 @@ function Get-CgrRepositoryDefaultBranchTree {
             $listResult = Invoke-CgrNativeCommand -FilePath 'git' -ArgumentList @('-C', $tempPath, 'lfs', 'ls-files', '--name-only')
             if ($listResult.ExitCode -ne 0) {
                 $message = "Git LFS failed to enumerate Snapshot pointer files for '$($Repository.FullName)'. $($listResult.ErrorText)"
-                $exception = [System.InvalidOperationException]::new($message.Trim())
+                $exception = [System.InvalidOperationException]::new((Protect-CgrDiagnosticText -Text $message.Trim()))
                 $errorRecord = [System.Management.Automation.ErrorRecord]::new($exception, 'SnapshotPlanningGitLfsEnumerationFailed', [System.Management.Automation.ErrorCategory]::InvalidData, $Repository.FullName)
                 $PSCmdlet.ThrowTerminatingError($errorRecord)
             }
@@ -91,7 +91,7 @@ function Get-CgrRepositoryDefaultBranchTree {
                 $gitLfsObjectsAvailable = $fetchResult.ExitCode -eq 0
                 if (-not $gitLfsObjectsAvailable) {
                     $message = "Git LFS objects referenced by the approved Snapshot source state for '$($Repository.FullName)' could not be fetched. $($fetchResult.ErrorText)"
-                    $exception = [System.InvalidOperationException]::new($message.Trim())
+                    $exception = [System.InvalidOperationException]::new((Protect-CgrDiagnosticText -Text $message.Trim()))
                     $errorRecord = [System.Management.Automation.ErrorRecord]::new($exception, 'SnapshotPlanningGitLfsFetchFailed', [System.Management.Automation.ErrorCategory]::InvalidOperation, $Repository.FullName)
                     $PSCmdlet.ThrowTerminatingError($errorRecord)
                 }

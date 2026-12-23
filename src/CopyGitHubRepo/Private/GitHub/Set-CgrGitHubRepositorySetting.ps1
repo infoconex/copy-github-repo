@@ -74,7 +74,7 @@ function Set-CgrGitHubRepositorySetting {
         $result = Invoke-CgrNativeCommand -FilePath 'gh' -ArgumentList $patchArguments.ToArray()
         if ($result.ExitCode -ne 0) {
             $message = "GitHub CLI failed to restore repository settings for '$($DestinationRepository.FullName)'. $($result.ErrorText)"
-            $exception = [System.InvalidOperationException]::new($message.Trim())
+            $exception = [System.InvalidOperationException]::new((Protect-CgrDiagnosticText -Text $message.Trim()))
             $errorRecord = [System.Management.Automation.ErrorRecord]::new(
                 $exception,
                 'GitHubRepositorySettingsRestoreFailed',
@@ -101,7 +101,7 @@ function Set-CgrGitHubRepositorySetting {
                 $topicsResult = Invoke-CgrNativeCommand -FilePath 'gh' -ArgumentList @('api', '--hostname', $HostName, '-X', 'PUT', "repos/$($DestinationRepository.FullName)/topics", '--input', $topicsInputPath)
                 if ($topicsResult.ExitCode -ne 0) {
                     $message = "GitHub CLI failed to restore repository topics for '$($DestinationRepository.FullName)'. $($topicsResult.ErrorText)"
-                    $exception = [System.InvalidOperationException]::new($message.Trim())
+                    $exception = [System.InvalidOperationException]::new((Protect-CgrDiagnosticText -Text $message.Trim()))
                     $errorRecord = [System.Management.Automation.ErrorRecord]::new($exception, 'GitHubRepositoryTopicsRestoreFailed', [System.Management.Automation.ErrorCategory]::InvalidOperation, $DestinationRepository.FullName)
                     $PSCmdlet.ThrowTerminatingError($errorRecord)
                 }
@@ -132,7 +132,7 @@ function Set-CgrGitHubRepositorySetting {
 
     if ($mismatches.Count -gt 0) {
         $message = "GitHub repository settings verification failed for '$($DestinationRepository.FullName)': $($mismatches -join '; ')"
-        $exception = [System.InvalidOperationException]::new($message)
+        $exception = [System.InvalidOperationException]::new((Protect-CgrDiagnosticText -Text $message))
         $errorRecord = [System.Management.Automation.ErrorRecord]::new($exception, 'GitHubRepositorySettingsVerificationFailed', [System.Management.Automation.ErrorCategory]::InvalidResult, $DestinationRepository.FullName)
         $PSCmdlet.ThrowTerminatingError($errorRecord)
     }

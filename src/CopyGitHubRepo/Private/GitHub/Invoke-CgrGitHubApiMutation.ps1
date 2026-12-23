@@ -44,12 +44,12 @@ function Invoke-CgrGitHubApiMutation {
         if ($result.ExitCode -ne 0) {
             $errorText = Protect-CgrDiagnosticText -Text ([string] $result.ErrorText)
             $message = "GitHub CLI API $Method request failed for '$Path'. $errorText"
-            $exception = [System.InvalidOperationException]::new($message.Trim())
+            $exception = [System.InvalidOperationException]::new((Protect-CgrDiagnosticText -Text $message.Trim()))
             $errorRecord = [System.Management.Automation.ErrorRecord]::new(
                 $exception,
                 'GitHubApiMutationFailed',
                 [System.Management.Automation.ErrorCategory]::InvalidOperation,
-                $Path
+                (Protect-CgrDiagnosticText -Text $Path)
             )
             $PSCmdlet.ThrowTerminatingError($errorRecord)
         }
@@ -63,14 +63,14 @@ function Invoke-CgrGitHubApiMutation {
             return $json | ConvertFrom-Json -Depth 100 -ErrorAction Stop
         }
         catch {
-            $diagnostic = Protect-CgrDiagnosticText -Text $_.Exception.Message
+            $diagnostic = Protect-CgrDiagnosticText -Exception $_.Exception
             $message = "GitHub CLI API $Method response for '$Path' was not valid JSON. $diagnostic"
-            $exception = [System.IO.InvalidDataException]::new($message.Trim(), $_.Exception)
+            $exception = [System.IO.InvalidDataException]::new((Protect-CgrDiagnosticText -Text $message.Trim()))
             $errorRecord = [System.Management.Automation.ErrorRecord]::new(
                 $exception,
                 'GitHubApiMutationResponseInvalid',
                 [System.Management.Automation.ErrorCategory]::InvalidData,
-                $Path
+                (Protect-CgrDiagnosticText -Text $Path)
             )
             $PSCmdlet.ThrowTerminatingError($errorRecord)
         }

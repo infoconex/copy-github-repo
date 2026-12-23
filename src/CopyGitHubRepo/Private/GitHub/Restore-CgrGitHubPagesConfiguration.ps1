@@ -313,7 +313,8 @@ function Restore-CgrGitHubPagesConfiguration {
         if ($null -ne $handoff) {
             $errorId = if ([string]::IsNullOrWhiteSpace([string] $_.FullyQualifiedErrorId)) { 'PagesCustomDomainHandoffFailed' } else { ([string] $_.FullyQualifiedErrorId -split ',')[0] }
             $category = if ($null -ne $_.CategoryInfo) { $_.CategoryInfo.Category } else { [System.Management.Automation.ErrorCategory]::OperationStopped }
-            $PSCmdlet.ThrowTerminatingError([System.Management.Automation.ErrorRecord]::new($_.Exception, $errorId, $category, $handoff))
+            $exception = [System.InvalidOperationException]::new((Protect-CgrDiagnosticText -Exception $_.Exception))
+            $PSCmdlet.ThrowTerminatingError([System.Management.Automation.ErrorRecord]::new($exception, $errorId, $category, $handoff))
         }
         throw
     }

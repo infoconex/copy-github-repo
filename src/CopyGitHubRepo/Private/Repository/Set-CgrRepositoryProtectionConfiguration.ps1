@@ -157,7 +157,7 @@ function Set-CgrRepositoryProtectionConfiguration {
 
     if ($mismatches.Count -gt 0) {
         $message = "Repository protection verification failed for '$($DestinationRepository.FullName)': $($mismatches -join '; ')"
-        $exception = [System.InvalidOperationException]::new($message)
+        $exception = [System.InvalidOperationException]::new((Protect-CgrDiagnosticText -Text $message))
         $errorRecord = [System.Management.Automation.ErrorRecord]::new(
             $exception,
             'RepositoryProtectionVerificationFailed',

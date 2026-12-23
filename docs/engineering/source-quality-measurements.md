@@ -28,3 +28,11 @@ The report records the commit, operating system, PowerShell version, and the pin
 Tracked `.ps1` and `.psm1` files are grouped into module source, the module bootstrap and root scripts, build scripts, and test scripts. Test fixtures and E2E scripts remain in the test group. Manifests, data files, investigation material, generated files and external dependencies are excluded. The report includes per-file results so later comparisons can use the same scopes and definitions.
 
 Cyclomatic complexity, normalized duplication and executable lines of code are omitted. Parser token counts and function extents do not validate those metrics. Compare reports using the same schema, scope and tool versions, and examine version or platform differences before interpreting changes. The quality workflow uploads reports for successful platform runs without adding a coverage or complexity threshold.
+
+## Wizard activity state
+
+At `242a069cc22507d64c201dc6e1cadc608ca6875d`, the activity helpers stored the active sink and the renderer's timing state in module script scope. Creating a second renderer replaced the first renderer's timing table. Two renderers using the same activity name could therefore report incorrect elapsed times. The active sink now follows the invocation scope, and each renderer owns its timing state. The approved migration plan remains separate from this presentation state.
+
+Run `./build/Compare-CgrActivityState.ps1 | ConvertTo-Json -Depth 10` from a checkout. The script compares the same four files using the PowerShell parser and the source measurement helper. The [baseline source](../../investigation/case-009/activity-state-baseline.json) records the exact commit and file contents as data. The candidate is read from the checkout.
+
+The baseline contains seven static script-scoped variable references and variable commands across these files. The refactor removes those seven references. The report also records physical lines, code lines, function definitions, and parameters for each file. These observations describe source structure. They do not establish cyclomatic complexity, runtime concurrency, or a quality score. The isolation tests exercise nested failure and overlapping activity names. The [initial quality run](https://github.com/infoconex/copy-github-repo/actions/runs/51268788733) reproduced both failures before the fix.

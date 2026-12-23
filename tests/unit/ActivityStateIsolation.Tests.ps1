@@ -8,8 +8,8 @@ Describe 'Activity state isolation' {
         InModuleScope CopyGitHubRepo {
             $outerEvents = [System.Collections.Generic.List[string]]::new()
             $innerEvents = [System.Collections.Generic.List[string]]::new()
-            $outer = { param($event) $outerEvents.Add($event.State) }.GetNewClosure()
-            $inner = { param($event) $innerEvents.Add($event.State) }.GetNewClosure()
+            $outer = { param($activityEvent) $outerEvents.Add($activityEvent.State) }.GetNewClosure()
+            $inner = { param($activityEvent) $innerEvents.Add($activityEvent.State) }.GetNewClosure()
 
             Invoke-CgrWithActivitySink -Sink $outer -Action {
                 Send-CgrActivityEvent -Name Copy -State Started -Message 'Outer start'
@@ -45,3 +45,15 @@ Describe 'Activity state isolation' {
     }
 }
 
+Describe 'Activity state source measurements' {
+    It 'records the same AST measures for baseline and candidate' {
+        $root = Split-Path -Parent $PSScriptRoot
+        $measurement = & (Join-Path $root 'build/Compare-CgrActivityState.ps1') -RepositoryPath $root
+        $measurement.Before.Count | Should -Be 4
+        $measurement.After.Count | Should -Be 4
+        $measurement.BeforeScriptScopedReferences | Should -Be 7
+        $measurement.AfterScriptScopedReferences | Should -Be 0
+        foreach ($entry in $measurement.After) { $entry.FunctionDefinitions | Should -Be 1 }
+        Write-Information ($measurement | ConvertTo-Json -Depth 10 -Compress) -InformationAction Continue
+    }
+}

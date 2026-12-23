@@ -18,8 +18,8 @@ function Send-CgrActivityEvent {
         [Nullable[int]] $Total
     )
 
-    $sinkVariable = Get-Variable -Name CgrActivitySink -Scope Script -ErrorAction SilentlyContinue
-    if ($null -eq $sinkVariable -or $null -eq $sinkVariable.Value) {
+    $sink = Get-Variable -Name CgrActivitySink -ValueOnly -ErrorAction SilentlyContinue
+    if ($null -eq $sink) {
         return
     }
 
@@ -33,5 +33,5 @@ function Send-CgrActivityEvent {
         Total = $Total
     }
 
-    & $sinkVariable.Value $activityEvent | Out-Null
+    & $sink $activityEvent | Out-Null
 }

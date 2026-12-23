@@ -167,6 +167,8 @@ Authenticode signing may still be considered later for environments that specifi
 
 ## Custom installer replacement and recovery
 
+The `install.ps1` script uses the accompanying `installer/` helpers. Keep that directory beside the script when using a release archive or repository checkout.
+
 The custom installer stages the source under the CopyGitHubRepo module directory, checks the manifest identity and version, and compares the staged file hashes with the source. For a forced replacement it preserves the previous version under a unique backup name before promoting the staged directory. It verifies the promoted files and manifest before removing the backup. These directory renames are separate operations and can be interrupted.
 
 Installers targeting the same module root share the persistent .CopyGitHubRepo.install.lock file in the destination root. The operating system releases the open lock when the installer exits. The file may remain after a successful installation or uninstall. The lock coordinates custom installers that use this protocol. It does not coordinate external file editors, package managers, or an uninstaller already running. Avoid running these operations together.

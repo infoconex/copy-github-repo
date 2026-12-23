@@ -167,3 +167,7 @@ The E2E scripts create and delete real repositories and therefore require authen
 ## Enforcement
 
 `tests/SourceDocumentation.Tests.ps1` enforces this policy through source discovery and PowerShell AST inspection. Every private function must be represented in this document. The module manifest/bootstrap must be inventoried. Every root, `build/`, and `tests/e2e/` PowerShell script is discovered automatically and must match the machine-readable operational-script policy and this inventory. Every inline-tier function must contain attached comment-based help, and public-command coverage is derived from the module manifest rather than a hard-coded command list.
+
+## Custom installer helpers
+
+The `installer/` scripts are loaded by `install.ps1` and included beside it in the release archive. They validate paths and manifests, compare file inventories, record recovery state, and perform staged installation. Each helper contains one private function. See [Installation security](../security/installation-security.md) for recovery guidance.

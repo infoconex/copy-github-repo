@@ -13,6 +13,7 @@ $moduleSourcePath = Join-Path $repositoryRoot 'src/CopyGitHubRepo'
 $manifestPath = Join-Path $moduleSourcePath 'CopyGitHubRepo.psd1'
 $installerPath = Join-Path $repositoryRoot 'install.ps1'
 $uninstallerPath = Join-Path $repositoryRoot 'uninstall.ps1'
+$installerHelpersPath = Join-Path $repositoryRoot 'installer'
 
 if ([string]::IsNullOrWhiteSpace($OutputDirectory)) {
     $OutputDirectory = Join-Path $repositoryRoot 'dist'
@@ -23,6 +24,11 @@ if (-not (Test-Path -LiteralPath $installerPath -PathType Leaf)) {
 }
 if (-not (Test-Path -LiteralPath $uninstallerPath -PathType Leaf)) {
     throw "Release uninstaller was not found at '$uninstallerPath'."
+}
+
+$installerHelpers = @(Get-ChildItem -LiteralPath $installerHelpersPath -Filter '*.ps1' -File -ErrorAction Stop)
+if ($installerHelpers.Count -eq 0) {
+    throw "Release installer helpers were not found at '$installerHelpersPath'."
 }
 
 $manifest = Import-PowerShellDataFile -LiteralPath $manifestPath
@@ -52,6 +58,13 @@ $packageFiles = @(
     [pscustomobject] @{
         EntryName = 'uninstall.ps1'
         FilePath = $uninstallerPath
+    }
+
+    foreach ($helper in $installerHelpers) {
+        [pscustomobject] @{
+            EntryName = "installer/$($helper.Name)"
+            FilePath = $helper.FullName
+        }
     }
 
     foreach ($file in $moduleFiles) {

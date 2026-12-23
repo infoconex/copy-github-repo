@@ -165,6 +165,25 @@ This choice avoids introducing a long-lived private signing key or certificate s
 
 Authenticode signing may still be considered later for environments that specifically require operating-system publisher signatures. It is not required for the v0.1.0 trust contract because the artifact attestation is the selected authenticity control.
 
+## Custom installer replacement and recovery
+
+The `install.ps1` script uses the accompanying `installer/` helpers. Keep that directory beside the script when using a release archive or repository checkout.
+
+The custom installer stages the source under the CopyGitHubRepo module directory, checks the manifest identity and version, and compares the staged file hashes with the source. For a forced replacement it preserves the previous version under a unique backup name before promoting the staged directory. It verifies the promoted files and manifest before removing the backup. These directory renames are separate operations and can be interrupted.
+
+Installers targeting the same module root share the persistent .CopyGitHubRepo.install.lock file in the destination root. The operating system releases the open lock when the installer exits. The file may remain after a successful installation or uninstall. The lock coordinates custom installers that use this protocol. It does not coordinate external file editors, package managers, or an uninstaller already running. Avoid running these operations together.
+
+The installer rejects symbolic links and junctions within the managed paths. Select a trusted destination root. Filesystem checks cannot protect against another process deliberately changing paths during the operation.
+
+An interrupted transaction leaves a .CopyGitHubRepo-VERSION.install.json record inside the CopyGitHubRepo module directory once the transaction has begun. The record names the destination, stage, backup when there was a prior installation, and rejected directory. A subsequent installation stops while this record exists. An interruption before the record is written can leave a uniquely named .stage directory, with the existing installation untouched.
+
+### Recovering an interrupted custom installation
+
+1. Stop other installers, uninstallers, and processes that may modify these paths. Preserve the record and all named directories before making changes.
+2. Read the record and inspect the destination and backup independently. Check the manifest with Test-ModuleManifest and compare its version, identity, and file hashes against a trusted copy. A backup can be incomplete if cleanup had already begun.
+3. If the destination is missing and the backup is verified as the prior installation, rename the backup to the recorded destination. If a destination exists, preserve it separately before any rename and determine which copy is valid. Do not overwrite or delete an unverified copy.
+4. Verify the restored or promoted installation. Only after resolving the transaction, remove the specific record and any verified unneeded transaction directories. Keep the record and copies if the state is uncertain.
+
 ## Uninstall behavior
 
 For a module installed from PowerShell Gallery, prefer the package manager that installed it:

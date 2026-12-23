@@ -33,6 +33,7 @@ Describe 'Release artifact packaging' {
             $packagedInstallerPath = Join-Path $extractPath 'install.ps1'
             Test-Path -LiteralPath $packagedManifestPath | Should -BeTrue
             Test-Path -LiteralPath $packagedInstallerPath | Should -BeTrue
+            Test-Path -LiteralPath (Join-Path $extractPath 'installer/Invoke-CgrStagedInstallation.ps1') | Should -BeTrue
 
             $packagedModule = Test-ModuleManifest -Path $packagedManifestPath -ErrorAction Stop
             $packagedModule.Version.ToString() | Should -Be $version

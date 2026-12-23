@@ -36,6 +36,20 @@ function ConvertTo-CgrApplicationErrorRecord {
     )
 }
 
+# Load the helpers shipped beside this installer.
+foreach ($helper in @(
+        'Get-CgrInstallItem'
+        'Assert-CgrInstallNotLink'
+        'Get-CgrInstallInventory'
+        'Assert-CgrInstallInventory'
+        'Assert-CgrInstallManifest'
+        'Test-CgrInstallPathWithin'
+        'Write-CgrInstallJournal'
+        'Invoke-CgrStagedInstallation'
+    )) {
+    . (Join-Path $PSScriptRoot "installer/$helper.ps1")
+}
+
 if ([string]::IsNullOrWhiteSpace($SourcePath)) {
     $developmentSourcePath = Join-Path $PSScriptRoot 'src/CopyGitHubRepo'
     $developmentManifestPath = Join-Path $developmentSourcePath 'CopyGitHubRepo.psd1'
@@ -61,7 +75,9 @@ if ([string]::IsNullOrWhiteSpace($SourcePath)) {
 }
 
 $SourcePath = [System.IO.Path]::GetFullPath($SourcePath)
+Assert-CgrInstallNotLink -Path $SourcePath
 $sourceManifestPath = Join-Path $SourcePath 'CopyGitHubRepo.psd1'
+Assert-CgrInstallNotLink -Path $sourceManifestPath
 if (-not (Test-Path -LiteralPath $sourceManifestPath -PathType Leaf)) {
     throw (ConvertTo-CgrApplicationErrorRecord `
             -Message "CopyGitHubRepo module manifest was not found at '$sourceManifestPath'." `
@@ -108,22 +124,8 @@ if (-not $PSCmdlet.ShouldProcess($destinationPath, $operation)) {
     return
 }
 
-if ($destinationExists) {
-    Remove-Item -LiteralPath $destinationPath -Recurse -Force
-}
-
-New-Item -Path $destinationPath -ItemType Directory -Force | Out-Null
-Get-ChildItem -LiteralPath $SourcePath -Force |
-    Copy-Item -Destination $destinationPath -Recurse -Force
-
+$destinationExists = Invoke-CgrStagedInstallation -Source $SourcePath -Root $DestinationRoot -Version $version -Guid $sourceModule.Guid -Replace ([bool] $Force)
 $installedManifestPath = Join-Path $destinationPath 'CopyGitHubRepo.psd1'
-$installedModule = Test-ModuleManifest -Path $installedManifestPath -ErrorAction Stop
-if ($installedModule.Version.ToString() -ne $version) {
-    throw (ConvertTo-CgrApplicationErrorRecord `
-            -Message "Installed module version '$($installedModule.Version)' does not match source version '$version'." `
-            -ErrorId 'CopyGitHubRepo.InstalledVersionMismatch' `
-            -TargetObject $installedManifestPath)
-}
 
 [pscustomobject] @{
     PSTypeName = 'CopyGitHubRepo.InstallationResult'

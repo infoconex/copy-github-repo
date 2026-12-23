@@ -371,6 +371,10 @@ These scenarios deliberately distinguish deterministic product guarantees from c
 
 ### Distribution and release
 
+#### `SCN-DIST-RECOVERY-01` — custom installation preserves the prior version
+
+**Given** a custom installer is replacing an installed version, **when** copying, validation, or promotion fails, **then** the previous installation remains valid or a named backup and transaction record remain for recovery. Linked managed paths and concurrent custom installations fail closed. The installer verifies the promoted content before removing the backup.
+
 #### `SCN-DIST-VALIDATION-01` — stable installation is not implied before publication
 
 **Given** the requested stable version/channel has not actually been published, **when** documentation or installation guidance is evaluated, **then** it must not claim that stable installation is currently available.

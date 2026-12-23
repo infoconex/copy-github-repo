@@ -79,6 +79,22 @@ Describe 'Canonical migration outcome' {
         }
     }
 
+    It 'requires independent release verification after a successful restore' {
+        InModuleScope CopyGitHubRepo {
+            $result = [pscustomobject] @{
+                IsVerified = $false
+                Verification = [pscustomobject] @{ GitContentSuccessful = $true; IsSuccessful = $false; ReleasesVerified = $false }
+                Plan = [pscustomobject] @{ ContentMode = 'Snapshot'; IncludeReleases = $true; SkipSettings = $true }
+                Releases = [pscustomobject] @{ Status = 'Restored'; IsSuccessful = $true }
+            }
+            $outcome = Get-CgrMigrationOutcome -Result $result
+            ($outcome.Stages | Where-Object Name -eq 'Content').Status | Should -Be 'Verified'
+            ($outcome.Stages | Where-Object Name -eq 'Releases').Status | Should -Be 'Failed'
+            $outcome.Status | Should -Be 'ReleaseRestoreFailed'
+            $outcome.IsComplete | Should -BeFalse
+        }
+    }
+
     It 'never shows an unqualified wizard completion when requested Pages failed' {
         InModuleScope CopyGitHubRepo {
             $script:outcomeMessages = [System.Collections.Generic.List[string]]::new()

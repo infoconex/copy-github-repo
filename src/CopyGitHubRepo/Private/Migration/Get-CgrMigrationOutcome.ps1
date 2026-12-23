@@ -35,6 +35,17 @@ function Get-CgrMigrationOutcome {
     }
     else { $null }
 
+    $releaseResult = Get-CgrObjectProperty -InputObject $Result -Name 'Releases'
+    $releaseSuccess = Get-CgrObjectProperty -InputObject $releaseResult -Name 'IsSuccessful'
+    $releaseVerified = Get-CgrObjectProperty -InputObject $verification -Name 'ReleasesVerified'
+    if ($releaseVerified -is [bool] -and -not $releaseVerified) { $releaseSuccess = $false }
+    $releaseEvidence = if ($null -ne $releaseResult) {
+        [pscustomobject] @{
+            IsSuccessful = $releaseSuccess
+            Status = Get-CgrObjectProperty -InputObject $releaseResult -Name 'Status'
+        }
+    }
+    else { $null }
     $settings = Get-CgrObjectProperty -InputObject $Result -Name 'Settings'
     $protection = Get-CgrObjectProperty -InputObject $Result -Name 'Protection'
     $workflow = Get-CgrObjectProperty -InputObject $Result -Name 'WorkflowActivation'
@@ -45,7 +56,7 @@ function Get-CgrMigrationOutcome {
 
     $stageInputs = @(
         [pscustomobject] @{ Name = 'Content'; Requested = $true; Skipped = $false; Evidence = [pscustomobject] @{ IsSuccessful = $contentSuccess } }
-        [pscustomobject] @{ Name = 'Releases'; Requested = $includeReleases; Skipped = $false; Evidence = Get-CgrObjectProperty -InputObject $Result -Name 'Releases' }
+        [pscustomobject] @{ Name = 'Releases'; Requested = $includeReleases; Skipped = $false; Evidence = $releaseEvidence }
         [pscustomobject] @{ Name = 'Settings'; Requested = $true; Skipped = $skipSettings; Evidence = $settings }
         [pscustomobject] @{ Name = 'Pages'; Requested = $restorePages; Skipped = $false; Evidence = $pages }
         [pscustomobject] @{ Name = 'Protection'; Requested = $true; Skipped = $skipSettings; Evidence = $protection }

@@ -1,6 +1,6 @@
 ---
 title: "GitHub CLI and REST API Compatibility"
-description: "Supported GitHub CLI capabilities, REST API version behavior, endpoint coverage, and compatibility review."
+description: "Review CopyGitHubRepo GitHub CLI capabilities, REST API version selection, endpoint coverage, and deprecation monitoring for supported environments."
 ---
 
 # GitHub CLI and REST API compatibility
@@ -18,6 +18,7 @@ GitHub currently lists 2022-11-28 for end of support on March 10, 2028, and 2026
 | gh 2.46.0, Debian, local TLS mock | Default request had no version header. An explicit header was transmitted when supplied. | This client lacks --slurp and cannot support paginated adapter calls. |
 | gh 2.48.0 source | The CLI defines --paginate with --slurp. | Source-level capability evidence only. |
 | gh 2.108.0 source | The CLI defines --paginate with --slurp. | Source-level capability evidence only. |
+| gh 2.107.0, macOS runner, local HTTP fixture | The CLI sent 2022-11-28 by default and forwarded an explicit 2026-03-10 header. | Observed on loopback only. |
 | Release quality runners | The local HTTP fixture records the installed CLI version and tests pagination and explicit headers. | No historical CLI version matrix is guaranteed. |
 
 The local observation used a loopback TLS proxy with a temporary certificate and synthetic authentication. It exercised gh api against the GitHub.com hostname without contacting GitHub or changing a repository. The response status and selected request header were inspected. The cross-platform `GitHubCliCompatibility` integration test also exercises the installed CLI against a loopback HTTP fixture with synthetic credentials, including pagination and explicit header forwarding. This observation applies to each tested client and request only. It does not establish the headers sent by other CLI versions or the behavior of a live GitHub response.

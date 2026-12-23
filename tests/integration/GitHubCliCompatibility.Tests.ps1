@@ -1,5 +1,5 @@
 BeforeAll {
-    $script:gh = Get-Command gh -CommandType Application -ErrorAction SilentlyContinue
+    $script:gh = Get-Command gh -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
 }
 
 Describe 'GitHub CLI compatibility with a local HTTP fixture' {
@@ -44,7 +44,7 @@ Describe 'GitHub CLI compatibility with a local HTTP fixture' {
                 }
                 if ($explicit) {
                     $start.ArgumentList.Add('--header')
-                    $start.ArgumentList.Add('X-GitHub-Api-Version: 2022-11-28')
+                    $start.ArgumentList.Add('X-GitHub-Api-Version: 2026-03-10')
                 }
                 $start.ArgumentList.Add("http://127.0.0.1:$port/page1")
                 $process = [System.Diagnostics.Process]::Start($start)
@@ -71,7 +71,7 @@ Describe 'GitHub CLI compatibility with a local HTTP fixture' {
                             }
                         }
                         if ($explicit) {
-                            $versionHeader | Should -Be '2022-11-28'
+                            $versionHeader | Should -Be '2026-03-10'
                         }
                         Write-Information "$version, local page $page, explicit=$explicit, version header=$versionHeader" -InformationAction Continue
 

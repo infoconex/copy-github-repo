@@ -39,7 +39,6 @@ Do not add author, creation-date, last-modified, or change-history headers. Git 
 | `Assert-CgrReplacementRepositoryIdentity` | Verifies archive identity is preserved and the fresh replacement has a distinct repository identity. |
 | `Assert-CgrSameNameReplacementConfirmation` | Enforces exact confirmation for the highest-risk same-name publication path. |
 | `Assert-CgrSupportedHostName` | Restricts operations to the GitHub host contract supported by this version. |
-| `ConvertFrom-CgrGitHubApiHttpOutput` | Separates GitHub CLI response headers from body output and identifies the failed page. |
 | `ConvertTo-CgrRepository` | Normalizes GitHub API repository payloads into the module repository output contract. |
 | `ConvertTo-CgrRepositoryName` | Canonicalizes owner/name identity for stable comparisons. |
 | `ConvertTo-CgrWizardNavigationResult` | Normalizes wizard navigation responses into the internal navigation contract. |
@@ -58,7 +57,6 @@ Do not add author, creation-date, last-modified, or change-history headers. Git 
 | `Get-CgrDefaultArchiveRepositoryName` | Creates the safe default archive name used by replacement workflows. |
 | `Get-CgrGitCommitIdentity` | Resolves the authenticated identity used to author the clean Snapshot root commit. |
 | `Get-CgrGitHubApi` | Executes required GitHub API reads and converts failures into stable application errors. |
-| `Get-CgrGitHubApiRetryDecision` | Determines safe bounded read delays from response timing and the remaining wait budget. |
 | `Get-CgrGitHubApiOptional` | Performs optional GitHub API reads where unsupported or unavailable data is an expected condition. |
 | `Get-CgrGitHubAuthenticationStatus` | Reports GitHub CLI authentication readiness without mutating account state. |
 | `Get-CgrGitHubPagesPlanEvidence` | Captures immutable reviewed GitHub-side Pages configuration, representability, external readiness, and drift-driving evidence for opt-in planning without mutating Pages or querying external DNS. |
@@ -173,3 +171,9 @@ The E2E scripts create and delete real repositories and therefore require authen
 ## Custom installer helpers
 
 The `installer/` scripts are loaded by `install.ps1` and included beside it in the release archive. They validate paths and manifests, compare file inventories, record recovery state, and perform staged installation. Each helper contains one private function. See [Installation security](../security/installation-security.md) for recovery guidance.
+
+## Source quality measurements
+
+- `build/Get-CgrPesterRunEvidence.ps1` reads categorized Pester XML and rejects unknown test results.
+- `build/Get-CgrPowerShellSourceMeasurement.ps1` measures parser tokens, function extents and selected static call sites.
+- `build/Measure-SourceQuality.ps1` records scoped measurements for a clean commit and optionally associates existing test evidence. See [the measurement guide](source-quality-measurements.md) for definitions and limitations.

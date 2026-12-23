@@ -18,7 +18,8 @@ function Write-CgrMigrationRecoveryReport {
 
         [psobject] $Provenance,
 
-        [string] $PreferredReportPath
+        [string] $PreferredReportPath,
+        [AllowNull()] [psobject] $RecoveryIntent
     )
 
     $reportPath = if (-not [string]::IsNullOrWhiteSpace($PreferredReportPath)) {
@@ -99,13 +100,31 @@ function Write-CgrMigrationRecoveryReport {
     }
     else { $null }
 
+    $createEvent = Get-CgrRecoveryIntentStage -Intent $RecoveryIntent -Stage 'CreateRepository'
+    $readEvent = Get-CgrRecoveryIntentStage -Intent $RecoveryIntent -Stage 'ReadCreatedRepository'
+    $creationKnown = $null -ne $createEvent -and $createEvent.Outcome -eq 'ResponseReceived'
+    $intentEvidence = if ($RecoveryIntent) {
+        [pscustomobject] @{
+            Path = $RecoveryIntent.Path
+            OperationId = $RecoveryIntent.Record.OperationId
+            Events = @($RecoveryIntent.Record.Events)
+            UnpersistedObservation = $RecoveryIntent.UnpersistedObservation
+        }
+    }
+    else { $null }
+
     $recoveryResult = [pscustomobject] @{
         PSTypeName = 'CopyGitHubRepo.MigrationRecoveryResult'
         SchemaVersion = 1
-        Status = 'FailedAfterDestinationCreation'
+        RecoveryIntent = $intentEvidence
+        Status = if ($RecoveryIntent -and -not $creationKnown) { 'DestinationCreationOutcomeUnknown' }
+        elseif ($RecoveryIntent -and (-not $readEvent -or $readEvent.Outcome -ne 'Verified')) { 'DestinationIdentityReadbackFailed' }
+        else { 'FailedAfterDestinationCreation' }
         RecordedAtUtc = [DateTimeOffset]::UtcNow.ToString('o')
         SourceRepository = $Plan.SourceRepository
         DestinationRepository = $DestinationRepository.FullName
+        DestinationRepositoryId = if ($creationKnown) { $createEvent.RepositoryId } else { Get-CgrObjectProperty -InputObject $DestinationRepository -Name 'Id' }
+        DestinationRepositoryNodeId = if ($creationKnown) { $createEvent.RepositoryNodeId } else { Get-CgrObjectProperty -InputObject $DestinationRepository -Name 'NodeId' }
         DestinationHtmlUrl = $DestinationRepository.HtmlUrl
         SourceVisibility = $Plan.SourceVisibility
         DestinationVisibility = $Plan.DestinationVisibility
@@ -120,7 +139,7 @@ function Write-CgrMigrationRecoveryReport {
         CustomDomainHandoff = $customDomainHandoff
         Provenance = $Provenance
         Recovery = [pscustomobject] @{
-            DestinationWasCreated = $true
+            DestinationWasCreated = if (-not $RecoveryIntent -or $creationKnown) { $true } else { $null }
             AutomaticDeletionAttempted = $false
             SourceRepositoryMutated = $false
             AutomaticRollbackAttempted = $false

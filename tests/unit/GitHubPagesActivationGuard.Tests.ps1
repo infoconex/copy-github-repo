@@ -10,19 +10,20 @@ Describe 'GitHub Pages workflow activation guard' {
             $script:CgrPagesWorkflowActivationGuardRequested = $true
             $script:activationEvents = [System.Collections.Generic.List[string]]::new()
             Mock Send-CgrActivityEvent {}
-            Mock Invoke-CgrNativeCommand {
-                $script:activationEvents.Add('CreateRepository')
-                [pscustomobject] @{ ExitCode = 0; Output = @(); ErrorText = '' }
-            }
-            Mock Get-CgrRepository {
-                [pscustomobject] @{ FullName = 'acme/destination'; HtmlUrl = 'https://github.com/acme/destination' }
-            }
-            Mock Invoke-CgrGitHubApiMutation {
-                $script:activationEvents.Add('GuardActions')
-            }
             Mock Get-CgrGitHubApi {
+                if ($Path -eq 'users/acme') { return [pscustomobject] @{ type = 'Organization' } }
                 $script:activationEvents.Add('VerifyGuard')
                 [pscustomobject] @{ enabled = $false }
+            }
+            Mock Get-CgrRepository {
+                [pscustomobject] @{ Id = 20L; NodeId = 'R_destination'; FullName = 'acme/destination' }
+            }
+            Mock Invoke-CgrGitHubApiMutation {
+                if ($Method -eq 'POST') {
+                    $script:activationEvents.Add('CreateRepository')
+                    return [pscustomobject] @{ id = 20L; node_id = 'R_destination'; full_name = 'acme/destination' }
+                }
+                $script:activationEvents.Add('GuardActions')
             }
 
             $result = New-CgrGitHubRepository -Repository 'acme/destination' -Visibility public
@@ -30,9 +31,7 @@ Describe 'GitHub Pages workflow activation guard' {
             $result.FullName | Should -Be 'acme/destination'
             ($script:activationEvents -join ',') | Should -Be 'CreateRepository,GuardActions,VerifyGuard'
             Should -Invoke Invoke-CgrGitHubApiMutation -Times 1 -ParameterFilter {
-                $Method -eq 'PUT' -and
-                $Path -eq '/repos/acme/destination/actions/permissions' -and
-                $Body.enabled -eq $false
+                $Method -eq 'PUT' -and $Path -eq '/repos/acme/destination/actions/permissions' -and $Body.enabled -eq $false
             }
             Remove-Variable -Name CgrPagesWorkflowActivationGuardRequested -Scope Script -ErrorAction SilentlyContinue
         }
@@ -42,10 +41,14 @@ Describe 'GitHub Pages workflow activation guard' {
         InModuleScope CopyGitHubRepo {
             $script:CgrPagesWorkflowActivationGuardRequested = $true
             Mock Send-CgrActivityEvent {}
-            Mock Invoke-CgrNativeCommand { [pscustomobject] @{ ExitCode = 0; Output = @(); ErrorText = '' } }
-            Mock Get-CgrRepository { [pscustomobject] @{ FullName = 'acme/destination' } }
-            Mock Invoke-CgrGitHubApiMutation {}
-            Mock Get-CgrGitHubApi { [pscustomobject] @{ enabled = $true } }
+            Mock Get-CgrGitHubApi {
+                if ($Path -eq 'users/acme') { return [pscustomobject] @{ type = 'Organization' } }
+                [pscustomobject] @{ enabled = $true }
+            }
+            Mock Get-CgrRepository { [pscustomobject] @{ Id = 20L; NodeId = 'R_destination'; FullName = 'acme/destination' } }
+            Mock Invoke-CgrGitHubApiMutation {
+                if ($Method -eq 'POST') { return [pscustomobject] @{ id = 20L; node_id = 'R_destination'; full_name = 'acme/destination' } }
+            }
 
             { New-CgrGitHubRepository -Repository 'acme/destination' -Visibility public } |
                 Should -Throw -ErrorId 'PagesWorkflowActivationGuardVerificationFailed,New-CgrGitHubRepository'
@@ -58,15 +61,21 @@ Describe 'GitHub Pages workflow activation guard' {
         InModuleScope CopyGitHubRepo {
             Remove-Variable -Name CgrPagesWorkflowActivationGuardRequested -Scope Script -ErrorAction SilentlyContinue
             Mock Send-CgrActivityEvent {}
-            Mock Invoke-CgrNativeCommand { [pscustomobject] @{ ExitCode = 0; Output = @(); ErrorText = '' } }
-            Mock Get-CgrRepository { [pscustomobject] @{ FullName = 'acme/destination' } }
-            Mock Invoke-CgrGitHubApiMutation { throw 'must not change Actions' }
-            Mock Get-CgrGitHubApi { throw 'must not read Actions permissions' }
+            Mock Get-CgrGitHubApi {
+                if ($Path -eq 'users/acme') { return [pscustomobject] @{ type = 'Organization' } }
+                throw 'must not read Actions permissions'
+            }
+            Mock Get-CgrRepository { [pscustomobject] @{ Id = 20L; NodeId = 'R_destination'; FullName = 'acme/destination' } }
+            Mock Invoke-CgrGitHubApiMutation {
+                if ($Method -eq 'POST') { return [pscustomobject] @{ id = 20L; node_id = 'R_destination'; full_name = 'acme/destination' } }
+                throw 'must not change Actions'
+            }
 
             New-CgrGitHubRepository -Repository 'acme/destination' -Visibility public | Out-Null
 
-            Should -Invoke Invoke-CgrGitHubApiMutation -Times 0
-            Should -Invoke Get-CgrGitHubApi -Times 0
+            Should -Invoke Invoke-CgrGitHubApiMutation -Times 1 -Exactly -ParameterFilter { $Method -eq 'POST' }
+            Should -Invoke Invoke-CgrGitHubApiMutation -Times 0 -ParameterFilter { $Method -eq 'PUT' }
+            Should -Invoke Get-CgrGitHubApi -Times 0 -ParameterFilter { $Path -like '*actions/permissions' }
         }
     }
 

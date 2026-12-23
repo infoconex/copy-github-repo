@@ -25,7 +25,8 @@ function Invoke-CgrNewDestinationSnapshot {
         [Parameter(Mandatory)] [psobject] $SourceRepository,
         [Parameter(Mandatory)] [psobject] $DestinationRepository,
         [ValidateNotNullOrEmpty()] [string] $HostName = 'github.com',
-        [string] $ReportPath
+        [string] $ReportPath,
+        [AllowNull()] [psobject] $RecoveryIntent
     )
 
     $completedSteps = [System.Collections.Generic.List[object]]::new()
@@ -52,6 +53,9 @@ function Invoke-CgrNewDestinationSnapshot {
     }
 
     try {
+        if ($RecoveryIntent) {
+            Set-CgrRecoveryIntentStage -Intent $RecoveryIntent -Stage 'ExecuteMigration' -Outcome AttemptedUnknown -Repository $DestinationRepository.FullName
+        }
         $snapshot = @(Copy-CgrRepositorySnapshot -SourceRepository $SourceRepository -DestinationRepository $DestinationRepository -BranchName $Plan.SourceDefaultBranch -CommitMessage $Plan.CommitMessage -ApprovedSourceState $sourceState -ReleaseCheckpointPlan $releaseCheckpointPlan -RecoveryGeneratedCommits $snapshotGeneratedCommitProgress)[-1]
         $snapshotRootCommitSha = Get-CgrObjectProperty -InputObject $snapshot -Name 'RootCommitSha'
         if ($null -eq $snapshotRootCommitSha) { $snapshotRootCommitSha = Get-CgrObjectProperty -InputObject $snapshot -Name 'CommitSha' }
@@ -174,19 +178,29 @@ function Invoke-CgrNewDestinationSnapshot {
         }
 
         if ($ReportPath) { $failureStage = 'WriteCompletionReport'; Write-CgrMigrationExecutionReport -Result $executionResult -Path $ReportPath | Out-Null }
+        if ($RecoveryIntent) {
+            Set-CgrRecoveryIntentStage -Intent $RecoveryIntent -Stage 'ExecuteMigration' -Outcome ResponseReceived -Repository $DestinationRepository.FullName
+        }
         return $executionResult
     }
     catch {
+        $originalError = $_
         $recoveryReportPath = $null
         try {
             $recoveryDestination = if ($verifiedDestination) { $verifiedDestination } else { $DestinationRepository }
-            $releasePreservation = Get-CgrSnapshotReleasePreservationEvidence `
-                -Plan $Plan `
-                -DestinationRepository $recoveryDestination `
-                -SnapshotCopyResult $snapshot `
-                -ReleaseRestoreResult $releases `
-                -GeneratedCommitProgress @($snapshotGeneratedCommitProgress) `
-                -HostName $HostName
+            $releasePreservation = $null
+            try {
+                $releasePreservation = Get-CgrSnapshotReleasePreservationEvidence `
+                    -Plan $Plan `
+                    -DestinationRepository $recoveryDestination `
+                    -SnapshotCopyResult $snapshot `
+                    -ReleaseRestoreResult $releases `
+                    -GeneratedCommitProgress @($snapshotGeneratedCommitProgress) `
+                    -HostName $HostName
+            }
+            catch {
+                Write-Warning (Protect-CgrDiagnosticText -Text "Additional release evidence could not be collected: $(Protect-CgrDiagnosticText -Exception $_.Exception)")
+            }
             $recoveryProvenance = [pscustomobject] @{
                 ContentMode = 'Snapshot'; SourceRepository = $Plan.SourceRepository
                 SourceRepositoryId = if ($sourceState) { Get-CgrObjectProperty -InputObject $sourceState -Name 'RepositoryId' } else { Get-CgrObjectProperty -InputObject $SourceRepository -Name 'Id' }
@@ -202,7 +216,7 @@ function Invoke-CgrNewDestinationSnapshot {
                 DestinationTreeSha = if ($snapshot) { Get-CgrObjectProperty -InputObject $snapshot -Name 'TreeSha' } else { $null }
                 ReleasePreservation = $releasePreservation
             }
-            $recoveryReportPath = Write-CgrMigrationRecoveryReport -Plan $Plan -DestinationRepository $DestinationRepository -FailureStage $failureStage -ErrorRecord $_ -CompletedSteps @($completedSteps) -Provenance $recoveryProvenance -PreferredReportPath $ReportPath
+            $recoveryReportPath = Write-CgrMigrationRecoveryReport -Plan $Plan -DestinationRepository $DestinationRepository -FailureStage $failureStage -ErrorRecord $originalError -CompletedSteps @($completedSteps) -Provenance $recoveryProvenance -PreferredReportPath $ReportPath -RecoveryIntent $RecoveryIntent
         }
         catch { Write-Warning (Protect-CgrDiagnosticText -Text "Migration failed after destination creation, and the recovery report could not be written. Recovery reporting error: $(Protect-CgrDiagnosticText -Exception $_.Exception)") }
         if ($recoveryReportPath) { Write-Warning (Protect-CgrDiagnosticText -Text "Migration failed after destination creation. Recovery report: $recoveryReportPath") }

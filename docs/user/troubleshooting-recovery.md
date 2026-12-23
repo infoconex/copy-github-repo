@@ -32,6 +32,25 @@ Use the stage of failure to decide how cautious recovery must be.
 
 The product deliberately favors **preservation over automatic rollback**. It does not automatically delete repositories, rename archives back, or perform destructive custom-domain rollback when current ownership may be uncertain.
 
+## Durable recovery intent
+
+Before the first possible repository mutation, CopyGitHubRepo creates a unique
+`*.intent.json` file. By default it is stored under
+`.copy-github-repo/recovery` in the current directory. When a report path is
+provided, the intent file is placed in that report's directory. Successful
+execution returns its location as `RecoveryIntentPath`. Failure reports include
+the path and recorded events under `RecoveryIntent`. If writing an observation
+fails, the report includes it separately as `UnpersistedObservation`.
+
+An `AttemptedUnknown` event means the operation might have reached GitHub.
+A create response records the immutable identity returned by GitHub. Readback
+must match that identity before publication proceeds. A name-only observation
+cannot establish ownership. An interrupted permission update or migration
+execution may also have an unknown outcome. Preserve the intent and recovery
+report, then inspect the current GitHub identities and state before deciding
+on any manual action. The tool performs no automatic deletion, rollback, or
+replay. If the initial intent cannot be written, mutation is stopped.
+
 ## Mutation and recovery state model
 
 The shared model includes optional release and Pages stages:

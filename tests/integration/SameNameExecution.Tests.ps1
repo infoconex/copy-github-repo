@@ -98,6 +98,8 @@ Describe 'Same-name replacement execution safety' {
             $result = Invoke-CgrSameNameSnapshotReplacement -Plan $PlanFixture -SourceRepository $SourceRepositoryFixture
 
             $result.Status | Should -Be 'SameNameSnapshotVerifiedSettingsSkipped'
+            $result.Outcome.Status | Should -Be $result.Status
+            ($result.Outcome.Stages | Where-Object Name -eq 'Content').Status | Should -Be 'Verified'
             $result.SourceRepositoryId | Should -Be 101
             $result.ArchiveRepository | Should -Be 'infoconex/source-archive'
             $result.ArchiveRepositoryId | Should -Be 101

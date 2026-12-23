@@ -123,7 +123,8 @@ function Invoke-CgrNewDestinationFullHistory {
         $executionResult = [pscustomobject] @{
             PSTypeName = 'CopyGitHubRepo.MigrationExecutionResult'
             SchemaVersion = 1
-            Status = if (-not $workflowActivation.IsSuccessful) { 'WorkflowActivationPending' } elseif (-not $verification.IsSuccessful) { 'FullHistoryVerificationFailed' } elseif (-not $releaseSuccessful) { 'ReleaseRestoreFailed' } elseif ($Plan.SkipSettings) { 'FullHistoryVerifiedSettingsSkipped' } elseif ($settings.IsSuccessful -and $protection.IsSuccessful) { 'CompletedWithSupportedSettings' } elseif (-not $settings.IsSuccessful) { 'SettingsRestoreFailed' } else { 'ProtectionRestoreFailed' }
+            Status = ''
+            Outcome = $null
             SourceRepository = $Plan.SourceRepository
             ApprovedSourceState = $sourceState
             ActualCopiedSourceState = $copiedSourceEvidence
@@ -153,6 +154,7 @@ function Invoke-CgrNewDestinationFullHistory {
             IsVerified = $verification.IsSuccessful -and $releaseSuccessful
             Verification = $verification
             Releases = $releases
+            Pages = (Get-CgrObjectProperty -InputObject $configuration -Name 'Pages')
             Settings = $settings
             Protection = $protection
             WorkflowActivation = $workflowActivation
@@ -163,6 +165,9 @@ function Invoke-CgrNewDestinationFullHistory {
             SettingsRestored = $configuration.SettingsRestored
             ProtectionRestored = $configuration.ProtectionRestored
         }
+
+        $executionResult.Outcome = Get-CgrMigrationOutcome -Result $executionResult
+        $executionResult.Status = $executionResult.Outcome.Status
 
         if ($ReportPath) {
             $failureStage = 'WriteCompletionReport'

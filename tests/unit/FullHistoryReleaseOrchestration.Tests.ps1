@@ -43,6 +43,8 @@ Describe 'FullHistory release orchestration' {
             $result = Invoke-CgrNewDestinationFullHistory -Plan $plan -SourceRepository $source -DestinationRepository $destination
 
             $result.IsVerified | Should -BeTrue
+            $result.Outcome.Status | Should -Be $result.Status
+            ($result.Outcome.Stages | Where-Object Name -eq 'Content').Status | Should -Be 'Verified'
             $result.ReleasesRestored | Should -BeTrue
             $result.Releases.DestinationReleaseCount | Should -Be 1
             @($result.CompletedSteps.Name) | Should -Contain 'VerifyFullHistory'

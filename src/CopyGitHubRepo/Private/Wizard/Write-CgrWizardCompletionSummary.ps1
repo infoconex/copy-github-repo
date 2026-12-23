@@ -112,13 +112,23 @@ function Write-CgrWizardCompletionSummary {
         }
     }
 
-    $overallSuccessful = $isVerified -and ($skipSettings -or ($settingsRestored -and $protectionStatus -notin @('Failed', 'Partial', 'Unsupported')))
+    $outcome = Get-CgrObjectProperty -InputObject $Result -Name 'Outcome'
+    if ($null -eq $outcome) { $outcome = Get-CgrMigrationOutcome -Result $Result }
+    foreach ($stage in @($outcome.Stages | Where-Object { $_.Name -in @('Pages', 'WorkflowActivation') -and $_.Status -ne 'NotRequested' })) {
+        Write-CgrWizardMessage -Message ("$($stage.Name): $($stage.Status)") -Style Hint
+    }
+    if ($outcome.ExternalReadiness.Status -ne 'NotApplicable') {
+        Write-CgrWizardMessage -Message ("External readiness: $($outcome.ExternalReadiness.Status)") -Style Hint
+    }
     Write-CgrWizardMessage
-    if ($overallSuccessful) {
+    if ($outcome.IsComplete -and $outcome.ExternalReadiness.Status -eq 'Unverified') {
+        Write-CgrWizardMessage -Message 'Repository copy complete (external readiness unverified)' -Style Heading
+    }
+    elseif ($outcome.IsComplete) {
         Write-CgrWizardMessage -Message 'Repository copy complete' -Style Heading
     }
     else {
-        Write-CgrWizardMessage -Message 'Repository copy completed with warnings' -Style Heading
+        Write-CgrWizardMessage -Message 'Repository copy requires attention' -Style Heading
     }
 
     if (-not [string]::IsNullOrWhiteSpace($destination)) {

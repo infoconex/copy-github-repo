@@ -96,7 +96,7 @@
         }
         'SCN-GHREL-PARTIAL-01' = @{
             Classification = 'Required'
-            AutomatedEvidence = @('tests/unit/FullHistoryReleaseOrchestration.Tests.ps1', 'tests/contract/MigrationOutcome.Tests.ps1')
+            AutomatedEvidence = @('tests/unit/FullHistoryReleaseOrchestration.Tests.ps1', 'tests/contract/MigrationOutcome.Tests.ps1', 'tests/unit/ActivityStateIsolation.Tests.ps1')
             LiveValidation = 'NotRequired'
             LiveEvidence = @()
         }

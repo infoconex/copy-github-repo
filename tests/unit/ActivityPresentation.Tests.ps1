@@ -7,7 +7,6 @@ BeforeAll {
 Describe 'Wizard activity presentation' {
     It 'emits no structured output when no activity sink is installed' {
         InModuleScope CopyGitHubRepo {
-            Remove-Variable -Name CgrActivitySink -Scope Script -ErrorAction SilentlyContinue
             $output = @(Send-CgrActivityEvent -Name Test -State Started -Message 'Testing')
             $output.Count | Should -Be 0
         }

@@ -2,13 +2,13 @@ function Write-CgrWizardActivityEvent {
     [CmdletBinding()]
     param(
         [Parameter(Mandatory)]
-        [psobject] $ActivityEvent
+        [psobject] $ActivityEvent,
+
+        [Parameter(Mandatory)]
+        [psobject] $PresentationState
     )
 
-    $state = $script:CgrWizardActivityPresentationState
-    if ($null -eq $state) {
-        return
-    }
+    $state = $PresentationState
 
     if ($ActivityEvent.State -eq 'Started') {
         $state.StartedAt[$ActivityEvent.Name] = $ActivityEvent.Timestamp

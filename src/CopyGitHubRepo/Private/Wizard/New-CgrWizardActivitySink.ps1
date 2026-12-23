@@ -7,7 +7,7 @@ function New-CgrWizardActivitySink {
     [CmdletBinding()]
     param()
 
-    $script:CgrWizardActivityPresentationState = [pscustomobject] @{
+    $state = [pscustomobject] @{
         Interactive = Test-CgrInteractiveTerminal
         StartedAt = @{}
         SpinnerFrames = @('|', '/', '-', '\')
@@ -15,8 +15,9 @@ function New-CgrWizardActivitySink {
         ProgressId = 417
     }
 
+    $writer = ${function:Write-CgrWizardActivityEvent}
     return {
         param([psobject] $ActivityEvent)
-        Write-CgrWizardActivityEvent -ActivityEvent $ActivityEvent
-    }
+        & $writer -ActivityEvent $ActivityEvent -PresentationState $state
+    }.GetNewClosure()
 }

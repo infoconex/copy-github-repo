@@ -125,11 +125,15 @@ function Invoke-CgrNewDestinationSnapshot {
             -DestinationRepository $verifiedDestination `
             -Verification $verification `
             -WorkflowGuard $workflowGuard -RecoveryIntent $RecoveryIntent `
-            -ReleaseVerified (-not $Plan.IncludeReleases -or $releases.IsSuccessful) `
+            -ReleaseVerified (-not $includeReleases -or $releases.IsSuccessful) `
             -VerificationFailureReason 'SnapshotVerificationFailed' `
             -CompletedSteps $completedSteps `
             -FailureStage ([ref] $failureStage) `
             -HostName $HostName
+        $workflowActivation = Get-CgrObjectProperty -InputObject $configuration -Name 'WorkflowActivation'
+        if ($null -eq $workflowActivation -and -not $workflowGuard.Required) {
+            $workflowActivation = [pscustomobject] @{ Status = 'NotRequired'; IsSuccessful = $true; IsComplete = $true }
+        }
         $settings = $configuration.Settings
         $protection = $configuration.Protection
 
@@ -172,11 +176,11 @@ function Invoke-CgrNewDestinationSnapshot {
         $releaseSuccessful = -not $includeReleases -or $releases.IsSuccessful
         $executionResult = [pscustomobject] @{
             PSTypeName = 'CopyGitHubRepo.MigrationExecutionResult'; SchemaVersion = 1
-            Status = if (-not $configuration.WorkflowActivation.IsSuccessful) { 'WorkflowActivationPending' } elseif (-not $verification.IsSuccessful) { 'SnapshotVerificationFailed' } elseif (-not $releaseSuccessful) { 'ReleaseRestoreFailed' } elseif ($Plan.SkipSettings) { 'SnapshotVerifiedSettingsSkipped' } elseif ($settings.IsSuccessful -and $protection.IsSuccessful) { 'CompletedWithSupportedSettings' } elseif (-not $settings.IsSuccessful) { 'SettingsRestoreFailed' } else { 'ProtectionRestoreFailed' }
+            Status = if (-not $workflowActivation.IsSuccessful) { 'WorkflowActivationPending' } elseif (-not $verification.IsSuccessful) { 'SnapshotVerificationFailed' } elseif (-not $releaseSuccessful) { 'ReleaseRestoreFailed' } elseif ($Plan.SkipSettings) { 'SnapshotVerifiedSettingsSkipped' } elseif ($settings.IsSuccessful -and $protection.IsSuccessful) { 'CompletedWithSupportedSettings' } elseif (-not $settings.IsSuccessful) { 'SettingsRestoreFailed' } else { 'ProtectionRestoreFailed' }
             SourceRepository = $Plan.SourceRepository; ApprovedSourceState = $sourceState; DestinationRepository = $DestinationRepository.FullName
             SourceVisibility = $Plan.SourceVisibility; DestinationVisibility = $Plan.DestinationVisibility; DestinationHtmlUrl = $DestinationRepository.HtmlUrl
             DestinationBranch = Get-CgrObjectProperty -InputObject $snapshot -Name 'BranchName'; SnapshotCommitSha = Get-CgrObjectProperty -InputObject $snapshot -Name 'CommitSha'; SourceTreeSha = $snapshotTree
-            WorkflowActivation = $configuration.WorkflowActivation
+            WorkflowActivation = $workflowActivation
             Provenance = $provenance; IsVerified = $verification.IsSuccessful -and $releaseSuccessful; Verification = $verification; Releases = $releases; Settings = $settings; Protection = $protection; Plan = $Plan; CompletedSteps = @($completedSteps)
             StoppedBeforeSettingsRestore = -not $verification.IsSuccessful
             ReleasesRestored = [bool] ($includeReleases -and $releases.IsSuccessful)

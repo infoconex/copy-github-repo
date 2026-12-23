@@ -9,11 +9,7 @@ Describe 'Wizard Snapshot release preservation' {
         InModuleScope CopyGitHubRepo {
             $source = [pscustomobject] @{ FullName = 'acme/source'; Owner = 'acme'; Visibility = 'public' }
             $plan = [pscustomobject] @{
-                WorkflowActivation = [pscustomobject] @{
-                    SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = $false
-                    OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false
-                }
-                
+                WorkflowActivation = [pscustomobject] @{ SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = $false; OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false }
                 Mode = 'NewDestination'; SourceRepository = 'acme/source'; DestinationRepository = 'acme/destination'; ArchiveRepository = $null
                 ContentMode = 'Snapshot'; IncludeReleases = $true; CommitMessage = 'Initial repository commit'; DestinationVisibility = 'public'
                 SourceState = [pscustomobject] @{ ContentMode = 'Snapshot'; CommitSha = 'head'; TreeSha = 'tree-head'; DefaultBranch = 'main' }
@@ -76,11 +72,7 @@ Describe 'Wizard Snapshot release preservation' {
         InModuleScope CopyGitHubRepo {
             $source = [pscustomobject] @{ FullName = 'acme/source'; Owner = 'acme'; Visibility = 'public' }
             $plan = [pscustomobject] @{
-                WorkflowActivation = [pscustomobject] @{
-                    SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = $false
-                    OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false
-                }
-                
+                WorkflowActivation = [pscustomobject] @{ SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = $false; OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false }
                 Mode = 'NewDestination'; SourceRepository = 'acme/source'; DestinationRepository = 'acme/destination'; ArchiveRepository = $null
                 ContentMode = 'Snapshot'; IncludeReleases = $true; CommitMessage = 'Initial repository commit'; DestinationVisibility = 'public'
                 SourceState = [pscustomobject] @{ ContentMode = 'Snapshot'; CommitSha = 'head'; TreeSha = 'tree-head'; DefaultBranch = 'main' }

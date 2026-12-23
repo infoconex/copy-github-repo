@@ -10,11 +10,7 @@ Describe 'Wizard orchestration' {
             $source = [pscustomobject] @{ FullName = 'infoconex/source'; Owner = 'infoconex'; Visibility = 'public' }
             $sourceState = [pscustomobject] @{ ContentMode = 'Snapshot'; CommitSha = 'source-commit'; TreeSha = 'source-tree'; DefaultBranch = 'main' }
             $plan = [pscustomobject] @{
-                WorkflowActivation = [pscustomobject] @{
-                    SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = $false
-                    OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false
-                }
-                
+                WorkflowActivation = [pscustomobject] @{ SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = $false; OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false }
                 Mode = 'NewDestination'
                 SourceRepository = 'infoconex/source'
                 DestinationRepository = 'infoconex/destination'
@@ -80,11 +76,7 @@ Describe 'Wizard orchestration' {
         InModuleScope CopyGitHubRepo {
             $source = [pscustomobject] @{ FullName = 'infoconex/source'; Owner = 'infoconex'; Visibility = 'public' }
             $plan = [pscustomobject] @{
-                WorkflowActivation = [pscustomobject] @{
-                    SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = $false
-                    OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false
-                }
-                
+                WorkflowActivation = [pscustomobject] @{ SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = $false; OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false }
                 Mode = 'NewDestination'
                 SourceRepository = 'infoconex/source'
                 DestinationRepository = 'infoconex/destination'

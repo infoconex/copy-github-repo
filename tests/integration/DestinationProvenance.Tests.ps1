@@ -7,11 +7,7 @@ Describe 'Destination provenance boundaries' {
     It 'keeps copied Snapshot state out of recovery readback fields after verification fails' {
         InModuleScope CopyGitHubRepo {
             $plan = [pscustomobject] @{
-                WorkflowActivation = [pscustomobject] @{
-                    SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = $false
-                    OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false
-                }
-                
+                WorkflowActivation = [pscustomobject] @{ SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = $false; OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false }
                 ContentMode = 'Snapshot'; SourceRepository = 'acme/source'; DestinationRepository = 'acme/destination'
                 SourceDefaultBranch = 'main'; CommitMessage = 'Snapshot'; SourceVisibility = 'private'; DestinationVisibility = 'private'
                 SourceState = [pscustomobject] @{ CommitSha = 'approved-commit'; TreeSha = 'approved-tree'; RepositoryId = 1L }
@@ -44,11 +40,7 @@ Describe 'Destination provenance boundaries' {
             $script:provenanceArchive = $archive
             $script:provenanceDestination = $destination
             $plan = [pscustomobject] @{
-                WorkflowActivation = [pscustomobject] @{
-                    SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = $false
-                    OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false
-                }
-                
+                WorkflowActivation = [pscustomobject] @{ SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = $false; OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false }
                 ContentMode = 'Snapshot'; SourceRepository = 'acme/source'; DestinationRepository = 'acme/source'
                 ArchiveRepository = 'acme/archive'; SourceDefaultBranch = 'main'; CommitMessage = 'Snapshot'; SourceVisibility = 'private'
                 DestinationVisibility = 'private'; SkipSettings = $true

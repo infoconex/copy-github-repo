@@ -4,6 +4,15 @@ BeforeAll {
     Import-Module $script:modulePath -Force
 }
 
+BeforeEach {
+    Mock Get-CgrWorkflowActivationPlan -ModuleName CopyGitHubRepo {
+        [pscustomobject] @{
+            SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = [bool] $AllowWorkflowActivation
+            OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false
+        }
+    }
+}
+
 Describe 'CopyGitHubRepo module' {
     It 'has a valid module manifest' {
         Test-ModuleManifest -Path $script:modulePath | Should -Not -BeNullOrEmpty

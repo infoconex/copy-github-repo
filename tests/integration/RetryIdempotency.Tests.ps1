@@ -4,16 +4,18 @@ BeforeAll {
     Import-Module $modulePath -Force
 }
 
+BeforeEach {
+    Mock Get-CgrWorkflowActivationPlan -ModuleName CopyGitHubRepo {
+        [pscustomobject] @{
+            SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = [bool] $AllowWorkflowActivation
+            OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false
+        }
+    }
+}
+
 Describe 'Repository copy repeated invocation safety' {
     It 'does not silently reuse a destination created by an earlier new-destination attempt' {
         InModuleScope CopyGitHubRepo {
-            Mock Get-CgrWorkflowActivationPlan {
-                [pscustomobject] @{
-                    SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = [bool] $AllowWorkflowActivation
-                    OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false
-                }
-            }
-
             $source = [pscustomobject] @{
                 FullName = 'infoconex/source'
                 Owner = 'infoconex'
@@ -60,13 +62,6 @@ Describe 'Repository copy repeated invocation safety' {
 
     It 'does not silently reuse an archive from an earlier existing-destination replacement attempt' {
         InModuleScope CopyGitHubRepo {
-            Mock Get-CgrWorkflowActivationPlan {
-                [pscustomobject] @{
-                    SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = [bool] $AllowWorkflowActivation
-                    OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false
-                }
-            }
-
             $source = [pscustomobject] @{
                 FullName = 'infoconex/source'
                 Owner = 'infoconex'
@@ -121,13 +116,6 @@ Describe 'Repository copy repeated invocation safety' {
 
     It 'does not silently reuse the preserved source archive from an earlier same-name attempt' {
         InModuleScope CopyGitHubRepo {
-            Mock Get-CgrWorkflowActivationPlan {
-                [pscustomobject] @{
-                    SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = [bool] $AllowWorkflowActivation
-                    OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false
-                }
-            }
-
             $source = [pscustomobject] @{
                 FullName = 'infoconex/source'
                 Owner = 'infoconex'

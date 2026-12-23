@@ -16,10 +16,11 @@ Describe 'Reviewed workflow activation policy' {
                     return [pscustomobject] @{ sha = $headTree; truncated = $false; tree = @([pscustomobject] @{ path = 'README.md' }) }
                 }
                 if ($Path -like "*$releaseTree*") {
-                    return [pscustomobject] @{ sha = $releaseTree; truncated = $false; tree = @(
+                    $entries = @(
                         [pscustomobject] @{ path = '.github/workflows/publish.yaml' }
                         [pscustomobject] @{ path = '.github/workflows/nested/ignore.yml' }
-                    ) }
+                    )
+                    return [pscustomobject] @{ sha = $releaseTree; truncated = $false; tree = $entries }
                 }
                 throw "Unexpected API path $Path"
             }
@@ -104,10 +105,11 @@ Describe 'Reviewed workflow activation policy' {
     It 'preserves previously disabled Actions and rejects workflow Pages without separate consent' {
         InModuleScope CopyGitHubRepo {
             $destination = [pscustomobject] @{ FullName = 'acme/destination'; Id = 20L; NodeId = 'R_dest' }
-            $plan = [pscustomobject] @{ WorkflowActivation = [pscustomobject] @{
+            $policy = [pscustomobject] @{
                 SchemaVersion = 1; Inventory = @('reviewed'); HasWorkflows = $true
                 AllowWorkflowActivation = $true; OriginalActionsEnabled = $false; PagesRequiresActions = $false
-            } }
+            }
+            $plan = [pscustomobject] @{ WorkflowActivation = $policy }
             Mock Get-CgrActionsEnabled { $false }
             Mock Set-CgrActionsEnabled { throw 'Must preserve disabled Actions' }
             $guard = Initialize-CgrWorkflowActivationGuard -Plan $plan -DestinationRepository $destination

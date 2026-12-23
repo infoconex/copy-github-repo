@@ -4,16 +4,18 @@ BeforeAll {
     Import-Module $modulePath -Force
 }
 
+BeforeEach {
+    Mock Get-CgrWorkflowActivationPlan -ModuleName CopyGitHubRepo {
+        [pscustomobject] @{
+            SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = [bool] $AllowWorkflowActivation
+            OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false
+        }
+    }
+}
+
 Describe 'GitHub Release migration planning' {
     It 'captures the exact approved release inventory and adds a restore step' {
         InModuleScope CopyGitHubRepo {
-            Mock Get-CgrWorkflowActivationPlan {
-                [pscustomobject] @{
-                    SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = [bool] $AllowWorkflowActivation
-                    OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false
-                }
-            }
-
             $source = [pscustomobject] @{
                 FullName = 'acme/source'
                 Owner = 'acme'
@@ -97,13 +99,6 @@ Describe 'GitHub Release migration planning' {
 Describe 'GitHub Release migration orchestration' {
     It 'restores approved releases after FullHistory content verification' {
         InModuleScope CopyGitHubRepo {
-            Mock Get-CgrWorkflowActivationPlan {
-                [pscustomobject] @{
-                    SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = [bool] $AllowWorkflowActivation
-                    OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false
-                }
-            }
-
             $source = [pscustomobject] @{ FullName = 'acme/source'; Visibility = 'private'; DefaultBranch = 'main' }
             $destination = [pscustomobject] @{ FullName = 'acme/destination'; HtmlUrl = 'https://github.com/acme/destination'; DefaultBranch = 'main' }
             $selection = [pscustomobject] @{
@@ -112,11 +107,7 @@ Describe 'GitHub Release migration orchestration' {
                 Releases = @([pscustomobject] @{ TagName = 'v1.0.0'; TargetCommitSha = 'abc123'; Assets = @([pscustomobject] @{ Name = 'module.zip' }) })
             }
             $plan = [pscustomobject] @{
-                WorkflowActivation = [pscustomobject] @{
-                    SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = $false
-                    OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false
-                }
-                
+                WorkflowActivation = [pscustomobject] @{ SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = $false; OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false }
                 SourceRepository = 'acme/source'
                 SourceVisibility = 'private'
                 DestinationVisibility = 'private'
@@ -177,21 +168,10 @@ Describe 'GitHub Release migration orchestration' {
 
     It 'does not restore releases when FullHistory verification fails' {
         InModuleScope CopyGitHubRepo {
-            Mock Get-CgrWorkflowActivationPlan {
-                [pscustomobject] @{
-                    SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = [bool] $AllowWorkflowActivation
-                    OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false
-                }
-            }
-
             $source = [pscustomobject] @{ FullName = 'acme/source'; Visibility = 'private'; DefaultBranch = 'main' }
             $destination = [pscustomobject] @{ FullName = 'acme/destination'; HtmlUrl = 'https://github.com/acme/destination'; DefaultBranch = 'main' }
             $plan = [pscustomobject] @{
-                WorkflowActivation = [pscustomobject] @{
-                    SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = $false
-                    OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false
-                }
-                
+                WorkflowActivation = [pscustomobject] @{ SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = $false; OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false }
                 SourceRepository = 'acme/source'
                 SourceVisibility = 'private'
                 DestinationVisibility = 'private'

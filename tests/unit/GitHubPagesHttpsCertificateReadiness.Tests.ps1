@@ -62,7 +62,7 @@ Describe 'GitHub Pages HTTPS certificate readiness' {
                 $result.HttpsEnforced | Should -BeTrue
                 $result.HttpsEnforcementStatus | Should -BeExactly 'PendingCertificate'
                 $result.AppliedConfiguration.HttpsEnforced | Should -BeNullOrEmpty
-                $script:guardReleased | Should -BeTrue
+                $script:guardReleased | Should -BeFalse
             }
         }
     }

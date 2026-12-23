@@ -7,11 +7,7 @@ Describe 'Recovery intent at the first mutation boundary' {
     It 'records recovery when creation may have succeeded but its response was lost' {
         InModuleScope CopyGitHubRepo {
             $plan = [pscustomobject] @{
-                WorkflowActivation = [pscustomobject] @{
-                    SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = $false
-                    OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false
-                }
-                
+                WorkflowActivation = [pscustomobject] @{ SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = $false; OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false }
                 Mode = 'NewDestination'; ContentMode = 'Snapshot'
                 SourceRepository = 'acme/source'; DestinationRepository = 'acme/destination'
                 DestinationVisibility = 'private'; SourceState = [pscustomobject] @{ RepositoryId = 1L }
@@ -36,11 +32,7 @@ Describe 'Recovery intent and repository creation boundaries' {
     BeforeEach {
         InModuleScope CopyGitHubRepo {
             $script:intentPlan = [pscustomobject] @{
-                WorkflowActivation = [pscustomobject] @{
-                    SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = $false
-                    OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false
-                }
-                
+                WorkflowActivation = [pscustomobject] @{ SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = $false; OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false }
                 Mode = 'NewDestination'; ContentMode = 'Snapshot'
                 SourceRepository = 'acme/source'; DestinationRepository = 'acme/destination'
                 ArchiveRepository = 'acme/archive'; DestinationVisibility = 'private'
@@ -234,11 +226,7 @@ Describe 'Recovery intent for archive mutations' {
     It 'records an unknown archive outcome when a rename response is lost' {
         InModuleScope CopyGitHubRepo {
             $plan = [pscustomobject] @{
-                WorkflowActivation = [pscustomobject] @{
-                    SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = $false
-                    OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false
-                }
-                
+                WorkflowActivation = [pscustomobject] @{ SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = $false; OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false }
                 Mode = 'SameNameReplacement'; ContentMode = 'Snapshot'; SourceRepository = 'acme/source'
                 DestinationRepository = 'acme/source'; ArchiveRepository = 'acme/archive'
                 SourceVisibility = 'private'; DestinationVisibility = 'private'; SourceDefaultBranch = 'main'
@@ -287,11 +275,7 @@ Describe 'Recovery intent across replacement modes' {
             }
             foreach ($case in $cases) {
                 $plan = [pscustomobject] @{
-                WorkflowActivation = [pscustomobject] @{
-                    SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = $false
-                    OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false
-                }
-                
+                    WorkflowActivation = [pscustomobject] @{ SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = $false; OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false }
                     Mode = $case.Mode; ContentMode = $case.ContentMode; SourceRepository = 'acme/source'
                     DestinationRepository = if ($case.Mode -eq 'SameNameReplacement') { 'acme/source' } else { 'acme/destination' }
                     ArchiveRepository = 'acme/archive'; SourceVisibility = 'private'; DestinationVisibility = 'private'; SourceDefaultBranch = 'main'
@@ -332,11 +316,7 @@ Describe 'Recovery intent across replacement modes' {
     It 'does not rename when the attempted-stage journal write fails' {
         InModuleScope CopyGitHubRepo {
             $plan = [pscustomobject] @{
-                WorkflowActivation = [pscustomobject] @{
-                    SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = $false
-                    OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false
-                }
-                
+                WorkflowActivation = [pscustomobject] @{ SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = $false; OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false }
                 Mode = 'SameNameReplacement'; ContentMode = 'Snapshot'; SourceRepository = 'acme/source'
                 DestinationRepository = 'acme/source'; ArchiveRepository = 'acme/archive'
                 SourceVisibility = 'private'; DestinationVisibility = 'private'; SourceDefaultBranch = 'main'

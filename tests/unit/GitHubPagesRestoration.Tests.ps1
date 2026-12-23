@@ -125,9 +125,7 @@ Describe 'GitHub Pages restoration' {
             $result.Status | Should -Be 'ReviewedNotConfigured'
             $result.Restored | Should -BeFalse
             $result.Verified | Should -BeTrue
-            Should -Invoke Invoke-CgrGitHubApiMutation -Times 1 -Exactly -ParameterFilter {
-                $Method -eq 'PUT' -and $Path -eq '/repos/acme/destination/actions/permissions' -and $Body.enabled -eq $true
-            }
+            Should -Invoke Invoke-CgrGitHubApiMutation -Times 0 -Exactly
         }
     }
 

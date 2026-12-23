@@ -7,11 +7,7 @@ Describe 'Post-publication wizard activity' {
     It 'reports verification settings and protection in execution order with a protection no-op' {
         InModuleScope CopyGitHubRepo {
             $plan = [pscustomobject] @{
-                WorkflowActivation = [pscustomobject] @{
-                    SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = $false
-                    OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false
-                }
-                
+                WorkflowActivation = [pscustomobject] @{ SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = $false; OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false }
                 SourceRepository = 'infoconex/source'
                 DestinationRepository = 'infoconex/destination'
                 SourceVisibility = 'public'

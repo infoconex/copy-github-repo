@@ -4,16 +4,18 @@ BeforeAll {
     Import-Module $modulePath -Force
 }
 
+BeforeEach {
+    Mock Get-CgrWorkflowActivationPlan -ModuleName CopyGitHubRepo {
+        [pscustomobject] @{
+            SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = [bool] $AllowWorkflowActivation
+            OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false
+        }
+    }
+}
+
 Describe 'Snapshot GitHub Release target adaptation' {
     It 'reuses approved release restoration while validating the generated Snapshot destination tag target' {
         InModuleScope CopyGitHubRepo {
-            Mock Get-CgrWorkflowActivationPlan {
-                [pscustomobject] @{
-                    SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = [bool] $AllowWorkflowActivation
-                    OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false
-                }
-            }
-
             $source = [pscustomobject] @{ FullName = 'acme/source' }
             $destination = [pscustomobject] @{ FullName = 'acme/destination' }
             $selection = [pscustomobject] @{
@@ -74,13 +76,6 @@ Describe 'Snapshot GitHub Release target adaptation' {
 
     It 'fails closed before release mutation when destination tag-target evidence does not match the reviewed selection' {
         InModuleScope CopyGitHubRepo {
-            Mock Get-CgrWorkflowActivationPlan {
-                [pscustomobject] @{
-                    SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = [bool] $AllowWorkflowActivation
-                    OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false
-                }
-            }
-
             $source = [pscustomobject] @{ FullName = 'acme/source' }
             $destination = [pscustomobject] @{ FullName = 'acme/destination' }
             $selection = [pscustomobject] @{
@@ -103,13 +98,6 @@ Describe 'Snapshot GitHub Release target adaptation' {
 
     It 'retains FullHistory destination-tag identity validation when no destination adapter is supplied' {
         InModuleScope CopyGitHubRepo {
-            Mock Get-CgrWorkflowActivationPlan {
-                [pscustomobject] @{
-                    SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = [bool] $AllowWorkflowActivation
-                    OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false
-                }
-            }
-
             $source = [pscustomobject] @{ FullName = 'acme/source' }
             $destination = [pscustomobject] @{ FullName = 'acme/destination' }
             $selection = [pscustomobject] @{
@@ -134,23 +122,12 @@ Describe 'Snapshot GitHub Release target adaptation' {
 Describe 'Snapshot GitHub Release orchestration' {
     It 'passes the immutable reviewed selection and generated release-tag mapping to the shared release restorer before configuration restore' {
         InModuleScope CopyGitHubRepo {
-            Mock Get-CgrWorkflowActivationPlan {
-                [pscustomobject] @{
-                    SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = [bool] $AllowWorkflowActivation
-                    OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false
-                }
-            }
-
             $source = [pscustomobject] @{ FullName = 'acme/source'; Id = 1; NodeId = 'SRC' }
             $destination = [pscustomobject] @{ FullName = 'acme/destination'; HtmlUrl = 'https://example.test/acme/destination'; Id = 2; NodeId = 'DST' }
             $selection = [pscustomobject] @{ Releases = @([pscustomobject] @{ TagName = 'v1.0.0' }) }
             $tagTargets = @([pscustomobject] @{ TagName = 'v1.0.0'; DestinationCommitSha = 'checkpoint-1' })
             $plan = [pscustomobject] @{
-                WorkflowActivation = [pscustomobject] @{
-                    SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = $false
-                    OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false
-                }
-                
+                WorkflowActivation = [pscustomobject] @{ SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = $false; OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false }
                 SourceRepository = 'acme/source'; SourceDefaultBranch = 'main'; SourceVisibility = 'private'; DestinationVisibility = 'private'; CommitMessage = 'Initial repository commit'; IncludeReleases = $true; ReleaseSelection = $selection; ReleaseCheckpointPlan = [pscustomobject] @{ Checkpoints = @() }; SkipSettings = $true
                 SourceState = [pscustomobject] @{ RepositoryId = 1; RepositoryNodeId = 'SRC'; DefaultBranch = 'main'; CommitSha = 'source-head'; TreeSha = 'tree-head' }
             }
@@ -200,21 +177,10 @@ Describe 'Snapshot GitHub Release orchestration' {
 
     It 'does not restore releases when Snapshot verification fails' {
         InModuleScope CopyGitHubRepo {
-            Mock Get-CgrWorkflowActivationPlan {
-                [pscustomobject] @{
-                    SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = [bool] $AllowWorkflowActivation
-                    OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false
-                }
-            }
-
             $source = [pscustomobject] @{ FullName = 'acme/source'; Id = 1; NodeId = 'SRC' }
             $destination = [pscustomobject] @{ FullName = 'acme/destination'; HtmlUrl = 'https://example.test/acme/destination'; Id = 2; NodeId = 'DST' }
             $plan = [pscustomobject] @{
-                WorkflowActivation = [pscustomobject] @{
-                    SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = $false
-                    OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false
-                }
-                
+                WorkflowActivation = [pscustomobject] @{ SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = $false; OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false }
                 SourceRepository = 'acme/source'; SourceDefaultBranch = 'main'; SourceVisibility = 'private'; DestinationVisibility = 'private'; CommitMessage = 'Initial repository commit'; IncludeReleases = $true; ReleaseSelection = [pscustomobject] @{ Releases = @([pscustomobject] @{ TagName = 'v1' }) }; ReleaseCheckpointPlan = [pscustomobject] @{ Checkpoints = @() }; SkipSettings = $true
                 SourceState = [pscustomobject] @{ RepositoryId = 1; RepositoryNodeId = 'SRC'; DefaultBranch = 'main'; CommitSha = 'source-head'; TreeSha = 'tree-head' }
             }
@@ -238,13 +204,6 @@ Describe 'Snapshot GitHub Release orchestration' {
 Describe 'Snapshot IncludeReleases execution planning' {
     It 'builds the same reviewed selection and checkpoint plan for mutating Snapshot execution' {
         InModuleScope CopyGitHubRepo {
-            Mock Get-CgrWorkflowActivationPlan {
-                [pscustomobject] @{
-                    SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = [bool] $AllowWorkflowActivation
-                    OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false
-                }
-            }
-
             $sourceRepository = [pscustomobject] @{ FullName = 'acme/source'; Owner = 'acme'; DefaultBranch = 'main'; Visibility = 'private'; Id = $null }
             $sourceState = [pscustomobject] @{ ContentMode = 'Snapshot'; Repository = 'acme/source'; DefaultBranch = 'main'; CommitSha = 'head'; TreeSha = 'tree-head' }
             $selection = [pscustomobject] @{ SelectedReleaseCount = 1; SelectedAssetCount = 0; Releases = @([pscustomobject] @{ ReleaseId = 1; TagName = 'v1'; TargetCommitSha = 'c1' }) }

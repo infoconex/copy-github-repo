@@ -4,16 +4,18 @@ BeforeAll {
     Import-Module $modulePath -Force
 }
 
+BeforeEach {
+    Mock Get-CgrWorkflowActivationPlan -ModuleName CopyGitHubRepo {
+        [pscustomobject] @{
+            SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = [bool] $AllowWorkflowActivation
+            OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false
+        }
+    }
+}
+
 Describe 'Snapshot release checkpoint planning evidence' {
     BeforeEach {
         InModuleScope CopyGitHubRepo {
-            Mock Get-CgrWorkflowActivationPlan {
-                [pscustomobject] @{
-                    SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = [bool] $AllowWorkflowActivation
-                    OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false
-                }
-            }
-
             $script:repository = [pscustomobject] @{ FullName = 'acme/widget'; DefaultBranch = 'main' }
             $script:sourceState = [pscustomobject] @{ DefaultBranch = 'main'; CommitSha = 'head'; TreeSha = 'tree-head' }
             $script:releaseSelection = [pscustomobject] @{
@@ -56,13 +58,6 @@ Describe 'Snapshot release checkpoint planning evidence' {
 
     It 'keeps release selection order separate from checkpoint Git-ancestry order' {
         InModuleScope CopyGitHubRepo {
-            Mock Get-CgrWorkflowActivationPlan {
-                [pscustomobject] @{
-                    SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = [bool] $AllowWorkflowActivation
-                    OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false
-                }
-            }
-
             $result = New-CgrSnapshotReleaseCheckpointPlan -Repository $script:repository -ReleaseSelection $script:releaseSelection -SourceState $script:sourceState
             @($result.ReleaseEvidence.TagName) | Should -Be @('v3', 'v1', 'v2')
             @($result.ReleaseEvidence.SelectionOrder) | Should -Be @(1, 2, 3)
@@ -77,13 +72,6 @@ Describe 'Snapshot release checkpoint planning evidence' {
 
     It 'captures annotated and lightweight tag-reference evidence while using peeled commit targets' {
         InModuleScope CopyGitHubRepo {
-            Mock Get-CgrWorkflowActivationPlan {
-                [pscustomobject] @{
-                    SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = [bool] $AllowWorkflowActivation
-                    OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false
-                }
-            }
-
             $result = New-CgrSnapshotReleaseCheckpointPlan -Repository $script:repository -ReleaseSelection $script:releaseSelection -SourceState $script:sourceState
             ($result.ReleaseEvidence | Where-Object TagName -EQ 'v2').TagObjectType | Should -Be 'tag'
             ($result.ReleaseEvidence | Where-Object TagName -EQ 'v2').TagObjectSha | Should -Be 'ref-v2'
@@ -94,13 +82,6 @@ Describe 'Snapshot release checkpoint planning evidence' {
 
     It 'coalesces multiple selected releases with the same peeled target into one checkpoint boundary' {
         InModuleScope CopyGitHubRepo {
-            Mock Get-CgrWorkflowActivationPlan {
-                [pscustomobject] @{
-                    SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = [bool] $AllowWorkflowActivation
-                    OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false
-                }
-            }
-
             $selection = [pscustomobject] @{
                 Releases = @(
                     [pscustomobject] @{ ReleaseId = 21; TagName = 'v2-a'; TargetCommitSha = 'c2' },
@@ -124,13 +105,6 @@ Describe 'Snapshot release checkpoint planning evidence' {
 
     It 'uses tree state rather than commit identity to decide whether a final HEAD checkpoint is needed' {
         InModuleScope CopyGitHubRepo {
-            Mock Get-CgrWorkflowActivationPlan {
-                [pscustomobject] @{
-                    SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = [bool] $AllowWorkflowActivation
-                    OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false
-                }
-            }
-
             $sourceState = [pscustomobject] @{ DefaultBranch = 'main'; CommitSha = 'different-head-commit'; TreeSha = 'tree-c3' }
             $result = New-CgrSnapshotReleaseCheckpointPlan -Repository $script:repository -ReleaseSelection $script:releaseSelection -SourceState $sourceState
             $result.FinalHeadCheckpointRequired | Should -BeFalse
@@ -141,13 +115,6 @@ Describe 'Snapshot release checkpoint planning evidence' {
 
     It 'fails closed with an actionable error when selected release targets diverge' {
         InModuleScope CopyGitHubRepo {
-            Mock Get-CgrWorkflowActivationPlan {
-                [pscustomobject] @{
-                    SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = [bool] $AllowWorkflowActivation
-                    OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false
-                }
-            }
-
             $selection = [pscustomobject] @{
                 Releases = @(
                     [pscustomobject] @{ ReleaseId = 1; TagName = 'left'; TargetCommitSha = 'left-sha' },
@@ -168,13 +135,6 @@ Describe 'Snapshot release checkpoint planning evidence' {
 
     It 'fails closed when current HEAD differs in state but is not descended from the final selected release' {
         InModuleScope CopyGitHubRepo {
-            Mock Get-CgrWorkflowActivationPlan {
-                [pscustomobject] @{
-                    SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = [bool] $AllowWorkflowActivation
-                    OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false
-                }
-            }
-
             Mock Invoke-CgrGitHubApiReadRequest {
                 $joined = $ArgumentList -join ' '
                 if ($joined -match '/git/ref/tags/(v\d+)') { return [pscustomobject] @{ ExitCode = 0; Output = @('{"object":{"type":"commit","sha":"ref"}}'); ErrorText = '' } }
@@ -193,13 +153,6 @@ Describe 'Snapshot release checkpoint planning evidence' {
 
     It 'plans the ordinary one-commit Snapshot state when release filters select nothing' {
         InModuleScope CopyGitHubRepo {
-            Mock Get-CgrWorkflowActivationPlan {
-                [pscustomobject] @{
-                    SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = [bool] $AllowWorkflowActivation
-                    OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false
-                }
-            }
-
             $selection = [pscustomobject] @{ Releases = @() }
             $result = New-CgrSnapshotReleaseCheckpointPlan -Repository $script:repository -ReleaseSelection $selection -SourceState $script:sourceState
             $result.CheckpointCount | Should -Be 0
@@ -213,13 +166,6 @@ Describe 'Snapshot release checkpoint planning evidence' {
 Describe 'Snapshot IncludeReleases planning integration' {
     It 'resolves the release inventory once and passes that exact reviewed selection to checkpoint planning' {
         InModuleScope CopyGitHubRepo {
-            Mock Get-CgrWorkflowActivationPlan {
-                [pscustomobject] @{
-                    SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = [bool] $AllowWorkflowActivation
-                    OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false
-                }
-            }
-
             $sourceRepository = [pscustomobject] @{ FullName = 'acme/source'; Owner = 'acme'; DefaultBranch = 'main'; Visibility = 'private'; Id = $null }
             $sourceState = [pscustomobject] @{ ContentMode = 'Snapshot'; Repository = 'acme/source'; DefaultBranch = 'main'; CommitSha = 'head'; TreeSha = 'tree-head'; GitLfsPointerFiles = @(); GitLfsObjectsAvailable = $true; HistoricalRecords = $null }
             $selection = [pscustomobject] @{ SelectedReleaseCount = 1; SelectedAssetCount = 0; Releases = @([pscustomobject] @{ ReleaseId = 1; TagName = 'v1'; TargetCommitSha = 'c1' }) }
@@ -243,19 +189,8 @@ Describe 'Snapshot IncludeReleases planning integration' {
 Describe 'Snapshot release checkpoint plan rendering' {
     It 'shows release selection order separately from Git-ancestry checkpoint construction order' {
         InModuleScope CopyGitHubRepo {
-            Mock Get-CgrWorkflowActivationPlan {
-                [pscustomobject] @{
-                    SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = [bool] $AllowWorkflowActivation
-                    OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false
-                }
-            }
-
             $plan = [pscustomobject] @{
-                WorkflowActivation = [pscustomobject] @{
-                    SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = $false
-                    OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false
-                }
-                
+                WorkflowActivation = [pscustomobject] @{ SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = $false; OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false }
                 SourceRepository = 'acme/source'; DestinationRepository = 'acme/destination'; ArchiveRepository = $null; Mode = 'NewDestination'; ContentMode = 'Snapshot'; SourceVisibility = 'private'; DestinationVisibility = 'private'; IncludeReleases = $true; RestorePages = $false; EnableActionsAfterMigration = $false; SkipSettings = $true; PlanOnly = $true
                 SourceState = [pscustomobject] @{ Repository = 'acme/source'; RepositoryId = 1; RepositoryNodeId = 'R1'; DefaultBranch = 'main'; CommitSha = 'head'; TreeSha = 'tree-head'; GitLfsPointerFiles = @(); GitLfsObjectsAvailable = $true; HistoricalRecords = $null }
                 ReleaseSelection = [pscustomobject] @{ AvailableReleaseCount = 2; SelectedReleaseCount = 2; IncludePatterns = @(); ExcludePatterns = @(); IncludePrerelease = $false; IncludeDraftReleases = $false; ReleaseCount = $null }
@@ -283,13 +218,6 @@ Describe 'Snapshot release checkpoint plan rendering' {
 Describe 'Snapshot IncludeReleases PlanOnly public boundary' {
     It 'allows PlanOnly planning, forwards release filters exactly once, and performs no execution mutation' {
         InModuleScope CopyGitHubRepo {
-            Mock Get-CgrWorkflowActivationPlan {
-                [pscustomobject] @{
-                    SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = [bool] $AllowWorkflowActivation
-                    OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false
-                }
-            }
-
             Mock Assert-CgrSupportedHostName {}
             Mock Get-CgrPrerequisiteStatus { [pscustomobject] @{ Git = [pscustomobject] @{ Found = $true }; GitHubCli = [pscustomobject] @{ Found = $true }; Authentication = [pscustomobject] @{ Authenticated = $true; Message = 'ok' } } }
             Mock Get-CgrRepository { [pscustomobject] @{ FullName = 'acme/source'; DefaultBranch = 'main'; Visibility = 'private' } }

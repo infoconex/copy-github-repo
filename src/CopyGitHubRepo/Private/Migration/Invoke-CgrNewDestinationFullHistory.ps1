@@ -25,6 +25,7 @@ function Invoke-CgrNewDestinationFullHistory {
         [AllowNull()] [psobject] $RecoveryIntent
     )
 
+    $includeReleases = [bool] (Get-CgrObjectProperty -InputObject $Plan -Name 'IncludeReleases')
     $completedSteps = [System.Collections.Generic.List[object]]::new()
     $completedSteps.Add([pscustomobject] @{ Order = 1; Name = 'CreateDestinationRepository'; MutatedGitHub = $true; Verified = $true })
     $failureStage = 'CopyFullHistory'
@@ -65,7 +66,7 @@ function Invoke-CgrNewDestinationFullHistory {
         }
         $completedSteps.Add([pscustomobject] @{ Order = $completedSteps.Count + 1; Name = 'VerifyFullHistory'; MutatedGitHub = $false; Verified = $verification.IsSuccessful })
 
-        if ($Plan.IncludeReleases) {
+        if ($includeReleases) {
             $failureStage = 'RestoreGitHubReleases'
             if (-not $verification.IsSuccessful) {
                 $releases = [pscustomobject] @{
@@ -104,21 +105,25 @@ function Invoke-CgrNewDestinationFullHistory {
             -DestinationRepository $verifiedDestination `
             -Verification $verification `
             -WorkflowGuard $workflowGuard -RecoveryIntent $RecoveryIntent `
-            -ReleaseVerified (-not $Plan.IncludeReleases -or $releases.IsSuccessful) `
+            -ReleaseVerified (-not $includeReleases -or $releases.IsSuccessful) `
             -VerificationFailureReason 'FullHistoryVerificationFailed' `
             -CompletedSteps $completedSteps `
             -FailureStage ([ref] $failureStage) `
             -HostName $HostName
+        $workflowActivation = Get-CgrObjectProperty -InputObject $configuration -Name 'WorkflowActivation'
+        if ($null -eq $workflowActivation -and -not $workflowGuard.Required) {
+            $workflowActivation = [pscustomobject] @{ Status = 'NotRequired'; IsSuccessful = $true; IsComplete = $true }
+        }
         $settings = $configuration.Settings
         $protection = $configuration.Protection
 
         $copiedSourceEvidence = Get-CgrObjectProperty -InputObject $copyResult -Name 'CopiedSourceEvidence'
         $destinationEvidence = Get-CgrDestinationProvenance -ContentMode FullHistory -SourceState $sourceState -Verification $verification -DefaultBranch (Get-CgrObjectProperty -InputObject $Plan -Name 'SourceDefaultBranch')
-        $releaseSuccessful = -not $Plan.IncludeReleases -or $releases.IsSuccessful
+        $releaseSuccessful = -not $includeReleases -or $releases.IsSuccessful
         $executionResult = [pscustomobject] @{
             PSTypeName = 'CopyGitHubRepo.MigrationExecutionResult'
             SchemaVersion = 1
-            Status = if (-not $configuration.WorkflowActivation.IsSuccessful) { 'WorkflowActivationPending' } elseif (-not $verification.IsSuccessful) { 'FullHistoryVerificationFailed' } elseif (-not $releaseSuccessful) { 'ReleaseRestoreFailed' } elseif ($Plan.SkipSettings) { 'FullHistoryVerifiedSettingsSkipped' } elseif ($settings.IsSuccessful -and $protection.IsSuccessful) { 'CompletedWithSupportedSettings' } elseif (-not $settings.IsSuccessful) { 'SettingsRestoreFailed' } else { 'ProtectionRestoreFailed' }
+            Status = if (-not $workflowActivation.IsSuccessful) { 'WorkflowActivationPending' } elseif (-not $verification.IsSuccessful) { 'FullHistoryVerificationFailed' } elseif (-not $releaseSuccessful) { 'ReleaseRestoreFailed' } elseif ($Plan.SkipSettings) { 'FullHistoryVerifiedSettingsSkipped' } elseif ($settings.IsSuccessful -and $protection.IsSuccessful) { 'CompletedWithSupportedSettings' } elseif (-not $settings.IsSuccessful) { 'SettingsRestoreFailed' } else { 'ProtectionRestoreFailed' }
             SourceRepository = $Plan.SourceRepository
             ApprovedSourceState = $sourceState
             ActualCopiedSourceState = $copiedSourceEvidence
@@ -150,11 +155,11 @@ function Invoke-CgrNewDestinationFullHistory {
             Releases = $releases
             Settings = $settings
             Protection = $protection
-            WorkflowActivation = $configuration.WorkflowActivation
+            WorkflowActivation = $workflowActivation
             Plan = $Plan
             CompletedSteps = @($completedSteps)
             StoppedBeforeSettingsRestore = -not $verification.IsSuccessful
-            ReleasesRestored = [bool] ($Plan.IncludeReleases -and $releases.IsSuccessful)
+            ReleasesRestored = [bool] ($includeReleases -and $releases.IsSuccessful)
             SettingsRestored = $configuration.SettingsRestored
             ProtectionRestored = $configuration.ProtectionRestored
         }

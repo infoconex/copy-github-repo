@@ -95,7 +95,7 @@ Describe 'Canonical migration outcome' {
                 Pages = [pscustomobject] @{ Status = 'Failed'; IsSuccessful = $false; IsComplete = $false }
             }
             $result | Add-Member -NotePropertyName Outcome -NotePropertyValue (Get-CgrMigrationOutcome -Result $result)
-            $result | Add-Member -NotePropertyName Status -NotePropertyValue $result.Outcome.Status
+            $result.Status = $result.Outcome.Status
             Write-CgrWizardCompletionSummary -Result $result
             ($script:outcomeMessages -join "`n") | Should -Not -Match 'Repository copy complete$'
             ($script:outcomeMessages -join "`n") | Should -Match 'Repository copy requires attention'

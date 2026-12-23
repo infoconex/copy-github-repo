@@ -80,6 +80,8 @@ For a Pages-enabled migration the important sequence is:
 9. release the activation guard; and
 10. restore transferable repository/branch protection last.
 
+The guard requires an explicit Boolean `enabled=false` readback before publication. Missing, null, or malformed permission evidence stops the migration. Guard release likewise requires Boolean `enabled=true` readback. Inspect repository and organization Actions permissions and the recovery report before retrying after a failure.
+
 If the reviewed source explicitly had no Pages configuration, the destination is verified to have no unexpected Pages configuration before the activation guard is released.
 
 ## Same-name and existing-destination replacement

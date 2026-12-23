@@ -228,7 +228,7 @@
         }
         'SCN-RECOVER-RECOVERY-01' = @{
             Classification = 'Required'
-            AutomatedEvidence = @('tests/integration/Recovery.Tests.ps1', 'tests/integration/RecoveryDiagnosticRedaction.Tests.ps1', 'tests/integration/RecoveryIntent.Tests.ps1', 'tests/integration/ReplacementExecutionEvidence.Tests.ps1', 'tests/unit/FullHistoryReleaseOrchestration.Tests.ps1')
+            AutomatedEvidence = @('tests/integration/Recovery.Tests.ps1', 'tests/integration/RecoveryDiagnosticRedaction.Tests.ps1', 'tests/integration/RecoveryIntent.Tests.ps1', 'tests/integration/PagesGuardRecovery.Tests.ps1', 'tests/unit/GitHubPagesActivationGuard.Tests.ps1', 'tests/integration/ReplacementExecutionEvidence.Tests.ps1', 'tests/unit/FullHistoryReleaseOrchestration.Tests.ps1')
             LiveValidation = 'Required'
             LiveEvidence = @()
             LiveEvidenceStatus = 'PendingSafeFixture'

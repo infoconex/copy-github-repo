@@ -8,8 +8,15 @@ function Enable-CgrPagesWorkflowActivationAfterRestore {
 
     Invoke-CgrGitHubApiMutation -Method PUT -Path "/repos/$($DestinationRepository.FullName)/actions/permissions" -Body @{ enabled = $true } -HostName $HostName | Out-Null
     $permissions = Get-CgrGitHubApi -Path "repos/$($DestinationRepository.FullName)/actions/permissions" -HostName $HostName
-    if (-not [bool] (Get-CgrObjectProperty -InputObject $permissions -Name 'enabled')) {
-        $exception = [System.InvalidOperationException]::new("The temporary Pages workflow activation guard could not be released for '$($DestinationRepository.FullName)'.")
+    # Preserve the JSON value's type, including singleton arrays.
+    $enabled = $null
+    if ($null -ne $permissions) {
+        $enabledProperty = $permissions.PSObject.Properties['enabled']
+        if ($null -ne $enabledProperty) { $enabled = $enabledProperty.Value }
+    }
+    if ($enabled -isnot [bool] -or -not $enabled) {
+        $message = "The temporary Pages workflow activation guard could not be released for '$($DestinationRepository.FullName)'. Expected Actions permissions to report Boolean enabled=true. Check repository and organization Actions permissions."
+        $exception = [System.InvalidOperationException]::new((Protect-CgrDiagnosticText -Text $message))
         throw [System.Management.Automation.ErrorRecord]::new($exception, 'PagesWorkflowActivationGuardReleaseFailed', [System.Management.Automation.ErrorCategory]::InvalidResult, $DestinationRepository.FullName)
     }
 }

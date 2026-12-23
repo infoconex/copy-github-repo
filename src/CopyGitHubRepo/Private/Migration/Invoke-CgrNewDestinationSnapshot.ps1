@@ -33,6 +33,7 @@ function Invoke-CgrNewDestinationSnapshot {
     $completedSteps.Add([pscustomobject] @{ Order = 1; Name = 'CreateDestinationRepository'; MutatedGitHub = $true; Verified = $true })
     $failureStage = 'CopySnapshot'
     $snapshot = $null
+    $verification = $null
     $snapshotRootCommitSha = $null
     $verifiedDestination = $null
     $snapshotGeneratedCommitProgress = [System.Collections.Generic.List[object]]::new()
@@ -130,13 +131,12 @@ function Invoke-CgrNewDestinationSnapshot {
         $snapshotSourceCommit = if ($sourceState) { Get-CgrObjectProperty -InputObject $sourceState -Name 'CommitSha' } else { Get-CgrObjectProperty -InputObject $snapshot -Name 'SourceCommitSha' }
         $snapshotTree = if ($sourceState) { Get-CgrObjectProperty -InputObject $sourceState -Name 'TreeSha' } else { Get-CgrObjectProperty -InputObject $snapshot -Name 'TreeSha' }
         if ($null -eq $snapshotTree) { $snapshotTree = Get-CgrObjectProperty -InputObject $verification -Name 'SourceTree' }
-        $destinationTree = Get-CgrObjectProperty -InputObject $verification -Name 'DestinationTree'
-        if ($null -eq $destinationTree) { $destinationTree = Get-CgrObjectProperty -InputObject $verification -Name 'DestinationHeadTreeSha' }
-        if ($null -eq $destinationTree) { $destinationTree = $snapshotTree }
+        $destinationEvidence = Get-CgrDestinationProvenance -ContentMode Snapshot -SourceState $sourceState -Verification $verification -SnapshotCopyResult $snapshot -DefaultBranch (Get-CgrObjectProperty -InputObject $Plan -Name 'SourceDefaultBranch')
+        $destinationTree = $destinationEvidence.ObservedDestinationTreeSha
         $releasePreservation = Get-CgrSnapshotReleasePreservationEvidence `
             -Plan $Plan `
             -DestinationRepository $verifiedDestination `
-            -SnapshotCopyResult $snapshot `
+            -SnapshotCopyResult $snapshot -DestinationVerification $verification `
             -ReleaseRestoreResult $releases `
             -GeneratedCommitProgress @($snapshotGeneratedCommitProgress) `
             -HostName $HostName
@@ -159,7 +159,8 @@ function Invoke-CgrNewDestinationSnapshot {
             DestinationRepositoryNodeId = Get-CgrObjectProperty -InputObject $verifiedDestination -Name 'NodeId'
             DestinationRootCommitSha = $snapshotRootCommitSha
             DestinationTreeSha = $destinationTree
-            VerificationSuccessful = [bool] $verification.IsSuccessful
+            DestinationEvidence = $destinationEvidence
+            VerificationSuccessful = $destinationEvidence.VerificationSuccessful
             ReleasePreservation = $releasePreservation
         }
 
@@ -193,7 +194,7 @@ function Invoke-CgrNewDestinationSnapshot {
                 $releasePreservation = Get-CgrSnapshotReleasePreservationEvidence `
                     -Plan $Plan `
                     -DestinationRepository $recoveryDestination `
-                    -SnapshotCopyResult $snapshot `
+                    -SnapshotCopyResult $snapshot -DestinationVerification $verification `
                     -ReleaseRestoreResult $releases `
                     -GeneratedCommitProgress @($snapshotGeneratedCommitProgress) `
                     -HostName $HostName
@@ -213,7 +214,8 @@ function Invoke-CgrNewDestinationSnapshot {
                 DestinationRepositoryId = if ($verifiedDestination) { Get-CgrObjectProperty -InputObject $verifiedDestination -Name 'Id' } else { Get-CgrObjectProperty -InputObject $DestinationRepository -Name 'Id' }
                 DestinationRepositoryNodeId = if ($verifiedDestination) { Get-CgrObjectProperty -InputObject $verifiedDestination -Name 'NodeId' } else { Get-CgrObjectProperty -InputObject $DestinationRepository -Name 'NodeId' }
                 DestinationRootCommitSha = $snapshotRootCommitSha
-                DestinationTreeSha = if ($snapshot) { Get-CgrObjectProperty -InputObject $snapshot -Name 'TreeSha' } else { $null }
+                DestinationTreeSha = (Get-CgrDestinationProvenance -ContentMode Snapshot -SourceState $sourceState -Verification $verification -SnapshotCopyResult $snapshot -DefaultBranch (Get-CgrObjectProperty -InputObject $Plan -Name 'SourceDefaultBranch')).ObservedDestinationTreeSha
+                DestinationEvidence = Get-CgrDestinationProvenance -ContentMode Snapshot -SourceState $sourceState -Verification $verification -SnapshotCopyResult $snapshot -DefaultBranch (Get-CgrObjectProperty -InputObject $Plan -Name 'SourceDefaultBranch')
                 ReleasePreservation = $releasePreservation
             }
             $recoveryReportPath = Write-CgrMigrationRecoveryReport -Plan $Plan -DestinationRepository $DestinationRepository -FailureStage $failureStage -ErrorRecord $originalError -CompletedSteps @($completedSteps) -Provenance $recoveryProvenance -PreferredReportPath $ReportPath -RecoveryIntent $RecoveryIntent

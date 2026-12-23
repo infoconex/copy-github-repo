@@ -24,6 +24,7 @@ function Invoke-CgrSameNameFullHistoryReplacement {
     $archive = $null
     $destination = $null
     $copyResult = $null
+    $verification = $null
     $repositoryIdentity = $null
     $sourceState = Get-CgrObjectProperty -InputObject $Plan -Name 'SourceState'
     $includeReleases = [bool] (Get-CgrObjectProperty -InputObject $Plan -Name 'IncludeReleases')
@@ -135,6 +136,7 @@ function Invoke-CgrSameNameFullHistoryReplacement {
         $archiveRepositoryNodeId = Get-CgrObjectProperty -InputObject $archive -Name 'NodeId'
         $destinationRepositoryNodeId = Get-CgrObjectProperty -InputObject $verifiedDestination -Name 'NodeId'
         $copiedSourceEvidence = Get-CgrObjectProperty -InputObject $copyResult -Name 'CopiedSourceEvidence'
+        $destinationEvidence = Get-CgrDestinationProvenance -ContentMode FullHistory -SourceState $sourceState -Verification $verification -DefaultBranch (Get-CgrObjectProperty -InputObject $Plan -Name 'SourceDefaultBranch')
         $releaseSuccessful = -not $includeReleases -or $releases.IsSuccessful
         $executionResult = [pscustomobject] @{
             PSTypeName = 'CopyGitHubRepo.MigrationExecutionResult'
@@ -143,6 +145,26 @@ function Invoke-CgrSameNameFullHistoryReplacement {
             SourceRepository = $Plan.SourceRepository
             ApprovedSourceState = $sourceState
             ActualCopiedSourceState = $copiedSourceEvidence
+            Provenance = [pscustomobject] @{
+                ContentMode = 'FullHistory'
+                RecordedAtUtc = [DateTimeOffset]::UtcNow.ToString('o')
+                SourceRepository = $Plan.SourceRepository
+                SourceRepositoryId = Get-CgrObjectProperty -InputObject $sourceState -Name 'RepositoryId'
+                SourceRepositoryNodeId = Get-CgrObjectProperty -InputObject $sourceState -Name 'RepositoryNodeId'
+                SourceDefaultBranch = Get-CgrObjectProperty -InputObject $sourceState -Name 'DefaultBranch'
+                SourceCommitSha = $destinationEvidence.ExpectedSourceCommitSha
+                SourceTreeSha = $destinationEvidence.ExpectedDestinationTreeSha
+                DestinationRepository = $verifiedDestination.FullName
+                DestinationRepositoryId = Get-CgrObjectProperty -InputObject $verifiedDestination -Name 'Id'
+                DestinationRepositoryNodeId = Get-CgrObjectProperty -InputObject $verifiedDestination -Name 'NodeId'
+                ArchiveRepository = $archive.FullName
+                ArchiveRepositoryId = Get-CgrObjectProperty -InputObject $archive -Name 'Id'
+                ArchiveRepositoryNodeId = Get-CgrObjectProperty -InputObject $archive -Name 'NodeId'
+                DestinationTreeSha = $destinationEvidence.ObservedDestinationTreeSha
+                PlannedSourceState = $sourceState
+                DestinationEvidence = $destinationEvidence
+                VerificationSuccessful = $destinationEvidence.VerificationSuccessful
+            }
             SourceRepositoryId = $repositoryIdentity.SourceRepositoryId
             SourceRepositoryNodeId = $sourceRepositoryNodeId
             OriginalRepository = $Plan.SourceRepository
@@ -197,6 +219,7 @@ function Invoke-CgrSameNameFullHistoryReplacement {
                 -FailureStage $failureStage `
                 -ErrorRecord $originalError `
                 -CompletedSteps @($completedSteps) `
+                -DestinationEvidence (Get-CgrDestinationProvenance -ContentMode FullHistory -SourceState $sourceState -Verification $verification -DefaultBranch (Get-CgrObjectProperty -InputObject $Plan -Name 'SourceDefaultBranch')) `
                 -SourceFullHistoryRefCount $(if ($sourceState) { @($sourceState.Refs).Count } else { $null }) `
                 -SourceReachableCommitCount $(if ($sourceState) { $sourceState.ReachableCommitCount } else { $null }) `
                 -PreferredReportPath $ReportPath -RecoveryIntent $RecoveryIntent

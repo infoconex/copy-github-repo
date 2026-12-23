@@ -219,7 +219,7 @@ function Invoke-CgrExistingDestinationReplacement {
                 -ErrorRecord $originalError `
                 -CompletedSteps @($completedSteps) `
                 -ReleasePreservation $releasePreservation `
-                -SnapshotResult $(if ($Plan.ContentMode -eq 'Snapshot') { $result } else { $null }) `
+                -ChildResult $result -SnapshotResult $(if ($Plan.ContentMode -eq 'Snapshot') { $result } else { $null }) `
                 -PreferredReportPath $ReportPath -RecoveryIntent $RecoveryIntent
         }
         catch {

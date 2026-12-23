@@ -65,6 +65,8 @@ Describe 'Approved FullHistory verification cardinality' {
             $result.IsSuccessful | Should -BeTrue
             $result.SourceRefCount | Should -Be 1
             $result.DestinationRefCount | Should -Be 1
+            @($result.DestinationRefs)[0] | Should -Be 'refs/heads/main 1111111111111111111111111111111111111111'
+            @($result.DestinationBranchTrees)[0] | Should -Be 'refs/heads/main main-tree'
             @($result.Checks | Where-Object Name -EQ 'BranchAndTagTargetsMatch')[0].Passed | Should -BeTrue
             @($result.Checks | Where-Object Name -EQ 'BranchTipTreesMatch')[0].Passed | Should -BeTrue
         }

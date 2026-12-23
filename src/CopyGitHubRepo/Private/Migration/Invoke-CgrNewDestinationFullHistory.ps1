@@ -30,6 +30,7 @@ function Invoke-CgrNewDestinationFullHistory {
     $failureStage = 'CopyFullHistory'
     $sourceState = Get-CgrObjectProperty -InputObject $Plan -Name 'SourceState'
     $copyResult = $null
+    $verification = $null
     $releases = [pscustomobject] @{
         PSTypeName = 'CopyGitHubRepo.ReleaseMigrationResult'
         SourceRepository = $SourceRepository.FullName
@@ -107,6 +108,7 @@ function Invoke-CgrNewDestinationFullHistory {
         $protection = $configuration.Protection
 
         $copiedSourceEvidence = Get-CgrObjectProperty -InputObject $copyResult -Name 'CopiedSourceEvidence'
+        $destinationEvidence = Get-CgrDestinationProvenance -ContentMode FullHistory -SourceState $sourceState -Verification $verification -DefaultBranch (Get-CgrObjectProperty -InputObject $Plan -Name 'SourceDefaultBranch')
         $releaseSuccessful = -not $Plan.IncludeReleases -or $releases.IsSuccessful
         $executionResult = [pscustomobject] @{
             PSTypeName = 'CopyGitHubRepo.MigrationExecutionResult'
@@ -115,6 +117,23 @@ function Invoke-CgrNewDestinationFullHistory {
             SourceRepository = $Plan.SourceRepository
             ApprovedSourceState = $sourceState
             ActualCopiedSourceState = $copiedSourceEvidence
+            Provenance = [pscustomobject] @{
+                ContentMode = 'FullHistory'
+                RecordedAtUtc = [DateTimeOffset]::UtcNow.ToString('o')
+                SourceRepository = $Plan.SourceRepository
+                SourceRepositoryId = Get-CgrObjectProperty -InputObject $sourceState -Name 'RepositoryId'
+                SourceRepositoryNodeId = Get-CgrObjectProperty -InputObject $sourceState -Name 'RepositoryNodeId'
+                SourceDefaultBranch = Get-CgrObjectProperty -InputObject $sourceState -Name 'DefaultBranch'
+                SourceCommitSha = $destinationEvidence.ExpectedSourceCommitSha
+                SourceTreeSha = $destinationEvidence.ExpectedDestinationTreeSha
+                DestinationRepository = $verifiedDestination.FullName
+                DestinationRepositoryId = Get-CgrObjectProperty -InputObject $verifiedDestination -Name 'Id'
+                DestinationRepositoryNodeId = Get-CgrObjectProperty -InputObject $verifiedDestination -Name 'NodeId'
+                DestinationTreeSha = $destinationEvidence.ObservedDestinationTreeSha
+                PlannedSourceState = $sourceState
+                DestinationEvidence = $destinationEvidence
+                VerificationSuccessful = $destinationEvidence.VerificationSuccessful
+            }
             DestinationRepository = $DestinationRepository.FullName
             SourceVisibility = $Plan.SourceVisibility
             DestinationVisibility = $Plan.DestinationVisibility
@@ -149,6 +168,7 @@ function Invoke-CgrNewDestinationFullHistory {
         try {
             $recoveryProvenance = [pscustomobject] @{
                 ContentMode = 'FullHistory'
+                DestinationEvidence = Get-CgrDestinationProvenance -ContentMode FullHistory -SourceState $sourceState -Verification $verification -DefaultBranch (Get-CgrObjectProperty -InputObject $Plan -Name 'SourceDefaultBranch')
                 PlannedSourceState = $sourceState
                 PlannedReleaseSelection = Get-CgrObjectProperty -InputObject $Plan -Name 'ReleaseSelection'
                 ReleaseRestoreResult = $releases

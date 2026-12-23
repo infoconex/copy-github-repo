@@ -25,7 +25,7 @@ function Write-CgrSameNameRecoveryReport {
 
         [string] $DestinationRootCommitSha,
 
-        [string] $DestinationTreeSha,
+        [AllowNull()] [psobject] $DestinationEvidence,
 
         [psobject] $ReleasePreservation,
 
@@ -160,6 +160,7 @@ function Write-CgrSameNameRecoveryReport {
     }
     else { $null }
 
+    $DestinationTreeSha = Get-CgrObjectProperty -InputObject $DestinationEvidence -Name 'ObservedDestinationTreeSha'
     $provenance = if ($Plan.ContentMode -eq 'Snapshot') {
         [pscustomobject] @{
             ContentMode = 'Snapshot'
@@ -173,13 +174,18 @@ function Write-CgrSameNameRecoveryReport {
             DestinationRepositoryId = $destinationRepositoryId
             DestinationRootCommitSha = $DestinationRootCommitSha
             DestinationTreeSha = $DestinationTreeSha
+            DestinationEvidence = $DestinationEvidence
             ReleasePreservation = $ReleasePreservation
             Pages = $pagesRecovery
             CustomDomainHandoff = $customDomainHandoff
         }
     }
     else {
-        $null
+        [pscustomobject] @{
+            ContentMode = $Plan.ContentMode
+            PlannedSourceState = Get-CgrObjectProperty -InputObject $Plan -Name 'SourceState'
+            DestinationEvidence = $DestinationEvidence
+        }
     }
 
     $intentEvidence = if ($RecoveryIntent) {
@@ -214,6 +220,7 @@ function Write-CgrSameNameRecoveryReport {
         SourceTreeSha = $SourceTreeSha
         DestinationRootCommitSha = $DestinationRootCommitSha
         DestinationTreeSha = $DestinationTreeSha
+        DestinationEvidence = $DestinationEvidence
         SourceFullHistoryRefCount = $SourceFullHistoryRefCount
         SourceReachableCommitCount = $SourceReachableCommitCount
         Provenance = $provenance

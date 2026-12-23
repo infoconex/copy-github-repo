@@ -96,7 +96,7 @@ function Invoke-CgrRepositorySnapshotVerification {
         $checks = @(
             [pscustomobject] @{ Name = 'DestinationExists'; Passed = $true; Expected = $DestinationRepository.FullName; Actual = $DestinationRepository.FullName }
             [pscustomobject] @{ Name = 'DefaultBranchMatches'; Passed = $DestinationRepository.DefaultBranch -eq $branchName; Expected = $branchName; Actual = $DestinationRepository.DefaultBranch }
-            [pscustomobject] @{ Name = 'GitTreeMatches'; Passed = $destinationTree -eq $sourceTree; Expected = $sourceTree; Actual = $destinationTree }
+            [pscustomobject] @{ Name = 'GitTreeMatches'; Passed = -not [string]::IsNullOrWhiteSpace($sourceTree) -and -not [string]::IsNullOrWhiteSpace($destinationTree) -and $destinationTree -eq $sourceTree; Expected = $sourceTree; Actual = $destinationTree }
             [pscustomobject] @{ Name = 'DestinationHasOneCommit'; Passed = $destinationCommitCount -eq 1; Expected = 1; Actual = $destinationCommitCount }
             [pscustomobject] @{ Name = 'DestinationCommitHasNoParents'; Passed = $parentCount -eq 0; Expected = 0; Actual = $parentCount }
         )

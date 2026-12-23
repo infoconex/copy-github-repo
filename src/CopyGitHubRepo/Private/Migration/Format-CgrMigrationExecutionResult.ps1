@@ -124,6 +124,14 @@ function Format-CgrMigrationExecutionResult {
             $lines.Add("| Destination root commit SHA | $(Get-CgrObjectProperty -InputObject $provenance -Name 'DestinationRootCommitSha') |")
             $lines.Add("| Destination tree SHA | $(Get-CgrObjectProperty -InputObject $provenance -Name 'DestinationTreeSha') |")
             $lines.Add("| Verification successful | $(Get-CgrObjectProperty -InputObject $provenance -Name 'VerificationSuccessful') |")
+            $destinationEvidence = Get-CgrObjectProperty -InputObject $provenance -Name 'DestinationEvidence'
+            if ($destinationEvidence) {
+                $lines.Add("| Expected destination commit SHA | $(Get-CgrObjectProperty -InputObject $destinationEvidence -Name 'ExpectedDestinationCommitSha') |")
+                $lines.Add("| Observed destination commit SHA | $(Get-CgrObjectProperty -InputObject $destinationEvidence -Name 'ObservedDestinationCommitSha') |")
+                $lines.Add("| Expected destination tree SHA | $(Get-CgrObjectProperty -InputObject $destinationEvidence -Name 'ExpectedDestinationTreeSha') |")
+                $lines.Add("| Observed destination tree SHA | $(Get-CgrObjectProperty -InputObject $destinationEvidence -Name 'ObservedDestinationTreeSha') |")
+                $lines.Add("| Destination observation | $(Get-CgrObjectProperty -InputObject $destinationEvidence -Name 'ObservationStatus') |")
+            }
         }
 
         $lines.Add('')

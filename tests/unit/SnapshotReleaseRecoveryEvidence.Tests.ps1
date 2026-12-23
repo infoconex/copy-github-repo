@@ -26,7 +26,7 @@ Describe 'Snapshot release preservation evidence' {
             }
             Mock Invoke-CgrGitHubApiReadRequest { throw 'Successful evidence must not rediscover mutable destination state.' }
 
-            $result = Get-CgrSnapshotReleasePreservationEvidence -Plan $plan -DestinationRepository ([pscustomobject] @{ FullName = 'acme/destination' }) -SnapshotCopyResult $snapshot -ReleaseRestoreResult $releases
+            $result = Get-CgrSnapshotReleasePreservationEvidence -Plan $plan -DestinationRepository ([pscustomobject] @{ FullName = 'acme/destination' }) -SnapshotCopyResult $snapshot -DestinationVerification ([pscustomobject] @{ IsSuccessful = $true; DestinationHeadCommitSha = 'destination-1' }) -ReleaseRestoreResult $releases
 
             $result.Planned.ReleaseCheckpointPlan | Should -Be $checkpointPlan
             $result.Planned.ReleaseSelection | Should -Be $selection
@@ -36,6 +36,10 @@ Describe 'Snapshot release preservation evidence' {
             $result.Actual.ReleaseTags.Count | Should -Be 1
             $result.Actual.Releases.Count | Should -Be 1
             $result.Verified.SnapshotPublication | Should -BeTrue
+            $unverified = Get-CgrSnapshotReleasePreservationEvidence -Plan $plan -DestinationRepository ([pscustomobject] @{ FullName = 'acme/destination' }) -SnapshotCopyResult $snapshot -ReleaseRestoreResult $releases
+            $unverified.Actual.ExpectedDestinationHeadCommitSha | Should -Be 'destination-1'
+            $unverified.Actual.DestinationHeadCommitSha | Should -BeNullOrEmpty
+            $unverified.Verified.SnapshotPublication | Should -BeFalse
             $result.Verified.ReleaseRestore | Should -BeTrue
             $result.Verified.VerifiedReleaseCount | Should -Be 1
             $result.Incomplete.CheckpointConstructionCount | Should -Be 0

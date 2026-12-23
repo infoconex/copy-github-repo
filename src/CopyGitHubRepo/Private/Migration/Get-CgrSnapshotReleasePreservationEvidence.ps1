@@ -4,6 +4,7 @@ function Get-CgrSnapshotReleasePreservationEvidence {
         [Parameter(Mandatory)] [psobject] $Plan,
         [AllowNull()] [psobject] $DestinationRepository,
         [AllowNull()] [psobject] $SnapshotCopyResult,
+        [AllowNull()] [psobject] $DestinationVerification,
         [AllowNull()] [psobject] $ReleaseRestoreResult,
         [object[]] $GeneratedCommitProgress = @(),
         [ValidateNotNullOrEmpty()] [string] $HostName = 'github.com'
@@ -21,8 +22,17 @@ function Get-CgrSnapshotReleasePreservationEvidence {
         $generatedCommits.Add($generatedCommit)
     }
     $recreatedTags = if ($SnapshotCopyResult) { @(Get-CgrObjectProperty -InputObject $SnapshotCopyResult -Name 'ReleaseTags') } else { @() }
-    $destinationHeadCommitSha = if ($SnapshotCopyResult) { [string] (Get-CgrObjectProperty -InputObject $SnapshotCopyResult -Name 'CommitSha') } else { $null }
-    $snapshotPublicationVerified = [bool] ($SnapshotCopyResult -and (Get-CgrObjectProperty -InputObject $SnapshotCopyResult -Name 'Verified'))
+    $expectedHeadCommitSha = Get-CgrObjectProperty -InputObject $SnapshotCopyResult -Name 'CommitSha'
+    $destinationHeadCommitSha = Get-CgrObjectProperty -InputObject $DestinationVerification -Name 'DestinationHeadCommitSha'
+    if ($null -eq $destinationHeadCommitSha) {
+        $destinationHeadCommitSha = Get-CgrObjectProperty -InputObject $DestinationVerification -Name 'DestinationCommit'
+    }
+    $snapshotPublicationVerified = [bool] (
+        $DestinationVerification -and
+        (Get-CgrObjectProperty -InputObject $DestinationVerification -Name 'IsSuccessful') -eq $true -and
+        -not [string]::IsNullOrWhiteSpace([string] $expectedHeadCommitSha) -and
+        $destinationHeadCommitSha -ceq $expectedHeadCommitSha
+    )
 
     if ($null -eq $SnapshotCopyResult -and $DestinationRepository) {
         $observedTags = [System.Collections.Generic.List[object]]::new()
@@ -154,6 +164,7 @@ function Get-CgrSnapshotReleasePreservationEvidence {
             ReleaseCount = $approvedReleaseCount
         }
         Actual = [pscustomobject] @{
+            ExpectedDestinationHeadCommitSha = $expectedHeadCommitSha
             DestinationHeadCommitSha = $destinationHeadCommitSha
             GeneratedCommits = @($generatedCommits)
             ConstructedCheckpointCount = $constructedCheckpointCount

@@ -30,6 +30,7 @@ function Invoke-CgrSameNameSnapshotReplacement {
     $archive = $null
     $destination = $null
     $snapshot = $null
+    $verification = $null
     $snapshotRootCommitSha = $null
     $verifiedDestination = $null
     $snapshotGeneratedCommitProgress = [System.Collections.Generic.List[object]]::new()
@@ -157,15 +158,13 @@ function Invoke-CgrSameNameSnapshotReplacement {
 
         $sourceCommitSha = Get-CgrObjectProperty -InputObject $sourceState -Name 'CommitSha'
         $sourceTreeSha = Get-CgrObjectProperty -InputObject $sourceState -Name 'TreeSha'
-        $snapshotTreeSha = Get-CgrObjectProperty -InputObject $snapshot -Name 'TreeSha'
-        if ($null -eq $snapshotTreeSha) { $snapshotTreeSha = Get-CgrObjectProperty -InputObject $verification -Name 'DestinationTree' }
-        if ($null -eq $snapshotTreeSha) { $snapshotTreeSha = Get-CgrObjectProperty -InputObject $verification -Name 'DestinationHeadTreeSha' }
+        $destinationEvidence = Get-CgrDestinationProvenance -ContentMode Snapshot -SourceState $sourceState -Verification $verification -SnapshotCopyResult $snapshot -DefaultBranch (Get-CgrObjectProperty -InputObject $Plan -Name 'SourceDefaultBranch')
         $archiveRepositoryNodeId = Get-CgrObjectProperty -InputObject $archive -Name 'NodeId'
         $destinationRepositoryNodeId = Get-CgrObjectProperty -InputObject $verifiedDestination -Name 'NodeId'
         $releasePreservation = Get-CgrSnapshotReleasePreservationEvidence `
             -Plan $Plan `
             -DestinationRepository $verifiedDestination `
-            -SnapshotCopyResult $snapshot `
+            -SnapshotCopyResult $snapshot -DestinationVerification $verification `
             -ReleaseRestoreResult $releases `
             -GeneratedCommitProgress @($snapshotGeneratedCommitProgress) `
             -HostName $HostName
@@ -189,8 +188,9 @@ function Invoke-CgrSameNameSnapshotReplacement {
             DestinationRepositoryId = $repositoryIdentity.ReplacementRepositoryId
             DestinationRepositoryNodeId = $destinationRepositoryNodeId
             DestinationRootCommitSha = $snapshotRootCommitSha
-            DestinationTreeSha = $snapshotTreeSha
-            VerificationSuccessful = [bool] $verification.IsSuccessful
+            DestinationTreeSha = $destinationEvidence.ObservedDestinationTreeSha
+            DestinationEvidence = $destinationEvidence
+            VerificationSuccessful = $destinationEvidence.VerificationSuccessful
             ReleasePreservation = $releasePreservation
         }
 
@@ -254,7 +254,7 @@ function Invoke-CgrSameNameSnapshotReplacement {
                 $releasePreservation = Get-CgrSnapshotReleasePreservationEvidence `
                     -Plan $Plan `
                     -DestinationRepository $recoveryDestination `
-                    -SnapshotCopyResult $snapshot `
+                    -SnapshotCopyResult $snapshot -DestinationVerification $verification `
                     -ReleaseRestoreResult $releases `
                     -GeneratedCommitProgress @($snapshotGeneratedCommitProgress) `
                     -HostName $HostName
@@ -262,7 +262,7 @@ function Invoke-CgrSameNameSnapshotReplacement {
             catch {
                 Write-Warning (Protect-CgrDiagnosticText -Text "Additional release evidence could not be collected: $(Protect-CgrDiagnosticText -Exception $_.Exception)")
             }
-            $recoveryReportPath = Write-CgrSameNameRecoveryReport -Plan $Plan -SourceRepositoryId $sourceRepositoryId -ArchiveRepository $archive -DestinationRepository $destination -FailureStage $failureStage -ErrorRecord $originalError -CompletedSteps @($completedSteps) -SourceCommitSha $(if ($sourceState) { Get-CgrObjectProperty -InputObject $sourceState -Name 'CommitSha' } else { $null }) -SourceTreeSha $(if ($sourceState) { Get-CgrObjectProperty -InputObject $sourceState -Name 'TreeSha' } else { $null }) -DestinationRootCommitSha $snapshotRootCommitSha -DestinationTreeSha $(if ($snapshot) { Get-CgrObjectProperty -InputObject $snapshot -Name 'TreeSha' } else { $null }) -ReleasePreservation $releasePreservation -PreferredReportPath $ReportPath -RecoveryIntent $RecoveryIntent
+            $recoveryReportPath = Write-CgrSameNameRecoveryReport -Plan $Plan -SourceRepositoryId $sourceRepositoryId -ArchiveRepository $archive -DestinationRepository $destination -FailureStage $failureStage -ErrorRecord $originalError -CompletedSteps @($completedSteps) -SourceCommitSha $(if ($sourceState) { Get-CgrObjectProperty -InputObject $sourceState -Name 'CommitSha' } else { $null }) -SourceTreeSha $(if ($sourceState) { Get-CgrObjectProperty -InputObject $sourceState -Name 'TreeSha' } else { $null }) -DestinationRootCommitSha $snapshotRootCommitSha -DestinationEvidence (Get-CgrDestinationProvenance -ContentMode Snapshot -SourceState $sourceState -Verification $verification -SnapshotCopyResult $snapshot -DefaultBranch (Get-CgrObjectProperty -InputObject $Plan -Name 'SourceDefaultBranch')) -ReleasePreservation $releasePreservation -PreferredReportPath $ReportPath -RecoveryIntent $RecoveryIntent
         }
         catch { Write-Warning (Protect-CgrDiagnosticText -Text "Same-name replacement failed after mutation began, and the recovery report could not be written. Recovery reporting error: $(Protect-CgrDiagnosticText -Exception $_.Exception)") }
         if ($recoveryReportPath) { Write-Warning (Protect-CgrDiagnosticText -Text "Same-name replacement failed. Recovery report: $recoveryReportPath") }

@@ -149,7 +149,7 @@ function Invoke-CgrApprovedSnapshotReleaseVerification {
                 $actualTree = [string] @($treeResult.Output)[0]
             }
 
-            $checkpointPassed = -not [string]::IsNullOrWhiteSpace($destinationCommitSha) -and $actualTree -eq $expectedTree
+            $checkpointPassed = -not [string]::IsNullOrWhiteSpace($destinationCommitSha) -and -not [string]::IsNullOrWhiteSpace($expectedTree) -and -not [string]::IsNullOrWhiteSpace($actualTree) -and $actualTree -eq $expectedTree
             $checks.Add([pscustomobject] @{
                     Name = "SnapshotCheckpointTree:$order"
                     Passed = $checkpointPassed
@@ -187,7 +187,7 @@ function Invoke-CgrApprovedSnapshotReleaseVerification {
 
         $checks.Add([pscustomobject] @{
                 Name = 'SnapshotHeadTreeMatchesReviewedSourceHead'
-                Passed = $destinationHeadTree -eq $expectedHeadTree
+                Passed = -not [string]::IsNullOrWhiteSpace($expectedHeadTree) -and -not [string]::IsNullOrWhiteSpace($destinationHeadTree) -and $destinationHeadTree -eq $expectedHeadTree
                 Expected = $expectedHeadTree
                 Actual = $destinationHeadTree
             })

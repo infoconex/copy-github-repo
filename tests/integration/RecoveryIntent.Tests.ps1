@@ -141,7 +141,7 @@ Describe 'Recovery intent and repository creation boundaries' {
             Mock Invoke-CgrGitHubApiMutation {
                 [pscustomobject] @{ id = 20L; node_id = 'R_created'; full_name = 'acme/destination' }
             }
-            Mock Get-CgrRepository { [pscustomobject] @{ Id = 20L; NodeId = 'R_created'; FullName = 'acme/destination' } }
+            Mock Get-CgrRepository { [pscustomobject] @{ Id = 20L; NodeId = 'R_created'; FullName = 'acme/destination'; HtmlUrl = 'https://github.com/acme/destination' } }
             $created = New-CgrGitHubRepository -Repository 'acme/destination' -Visibility private
             $created.Id | Should -Be 20
             Should -Invoke Invoke-CgrGitHubApiMutation -Times 1 -Exactly -ParameterFilter {

@@ -37,13 +37,6 @@ Describe 'CopyGitHubRepo module' {
 }
 
 InModuleScope CopyGitHubRepo {
-            Mock Get-CgrWorkflowActivationPlan {
-                [pscustomobject] @{
-                    SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = [bool] $AllowWorkflowActivation
-                    OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false
-                }
-            }
-
     Describe 'Repository copy planning' {
         BeforeEach {
             Mock Get-CgrWorkflowActivationPlan -ModuleName CopyGitHubRepo {

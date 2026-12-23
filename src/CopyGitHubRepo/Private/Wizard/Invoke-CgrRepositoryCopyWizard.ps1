@@ -218,11 +218,19 @@ function Invoke-CgrRepositoryCopyWizard {
                 }
                 if ($allowWorkflowActivation) { $currentSettingsChoice += ' + allow workflow activation' }
                 Write-CgrWizardMessage -Message 'Workflow activation consent permits a repository-wide Actions pause and later activation after verification.' -Style Hint
+                $settingsChoices = @(
+                    'Restore'
+                    'Skip'
+                    'Restore settings + GitHub Pages'
+                    'Skip settings + restore GitHub Pages'
+                    'Restore + allow workflow activation'
+                    'Skip + allow workflow activation'
+                    'Restore settings + GitHub Pages + allow workflow activation'
+                    'Skip settings + restore GitHub Pages + allow workflow activation'
+                )
                 $result = Read-CgrWizardChoice `
                     -Title 'Supported repository settings' `
-                    -Choices @('Restore', 'Skip', 'Restore settings + GitHub Pages', 'Skip settings + restore GitHub Pages',
-                        'Restore + allow workflow activation', 'Skip + allow workflow activation',
-                        'Restore settings + GitHub Pages + allow workflow activation', 'Skip settings + restore GitHub Pages + allow workflow activation') `
+                    -Choices $settingsChoices `
                     -DefaultValue Restore `
                     -CurrentValue $currentSettingsChoice `
                     -HelpTopic SupportedSettings `

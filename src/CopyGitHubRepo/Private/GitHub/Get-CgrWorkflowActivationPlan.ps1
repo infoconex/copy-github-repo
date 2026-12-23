@@ -106,32 +106,3 @@ function Get-CgrWorkflowActivationPlan {
         Policy = 'BlockUntilVerified'
     }
 }
- } | Sort-Object -Unique)
-            }
-            [pscustomobject] @{ Ref = $ref.Ref; TreeSha = $ref.TreeSha; WorkflowPaths = @($trees[$ref.TreeSha]) }
-        }
-    )
-    $hasWorkflows = @($inventory | Where-Object { @($_.WorkflowPaths).Count -gt 0 }).Count -gt 0
-    $pagesNeedsActions = [bool] ($PagesPlan -and
-        (Get-CgrObjectProperty -InputObject $PagesPlan -Name 'Configured') -and
-        (Get-CgrObjectProperty -InputObject $PagesPlan -Name 'BuildType') -eq 'workflow')
-    $originalEnabled = if (-not [string]::IsNullOrWhiteSpace($ExistingDestinationRepository)) {
-        Get-CgrActionsEnabled -Repository $ExistingDestinationRepository -HostName $HostName
-    }
-    else { $null }
-    if ($pagesNeedsActions -and (-not $AllowWorkflowActivation -or ($null -ne $originalEnabled -and -not $originalEnabled))) {
-        throw [System.InvalidOperationException]::new('Workflow-based Pages requires explicit workflow activation consent and an eligible destination Actions state.')
-    }
-
-    [pscustomobject] @{
-        PSTypeName = 'CopyGitHubRepo.WorkflowActivationPlan'
-        SchemaVersion = 1
-        Inventory = $inventory
-        HasWorkflows = $hasWorkflows
-        PagesRequiresActions = $pagesNeedsActions
-        AllowWorkflowActivation = [bool] $AllowWorkflowActivation
-        ExistingDestination = $ExistingDestinationRepository
-        OriginalActionsEnabled = $originalEnabled
-        Policy = 'BlockUntilVerified'
-    }
-}

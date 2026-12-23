@@ -40,8 +40,12 @@ Describe 'Recovery E2E scoped settings readback drift' {
                     [TimeSpan] $Timeout = [System.Threading.Timeout]::InfiniteTimeSpan,
                     [System.Threading.CancellationToken] $CancellationToken = [System.Threading.CancellationToken]::None
                 )
-                if (@($PrefixArgumentList).Count -ne 0 -or $Environment.Count -ne 0 -or
-                    $Timeout -ne [System.Threading.Timeout]::InfiniteTimeSpan -or $CancellationToken.CanBeCanceled) {
+                $invalidOperation = $Operation -notin @('GitHubReadAttempt', 'GitHubMutation')
+                $invalidMutation = [bool] $RemoteMutation -ne ($Operation -eq 'GitHubMutation')
+                $invalidContext = $null -ne $OperationContext -and $OperationContext.PSObject.TypeNames -notcontains 'CopyGitHubRepo.OperationContext'
+                $invalidTimeout = $PSBoundParameters.ContainsKey('Timeout') -and $Timeout -le [TimeSpan]::Zero
+                if (@($PrefixArgumentList).Count -ne 0 -or $Environment.Count -ne 0 -or $invalidOperation -or
+                    $invalidMutation -or $invalidContext -or $null -ne $SizeBytes -or $invalidTimeout -or $CancellationToken.CanBeCanceled) {
                     throw 'Fixture rejects unexpected native options.'
                 }
                 $arguments = @($ArgumentList)

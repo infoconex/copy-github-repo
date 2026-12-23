@@ -80,9 +80,9 @@ function Invoke-CgrNativeCommand {
             $effectiveToken = $linkedSource.Token
         }
         try {
-            $process.WaitForExitAsync($effectiveToken).GetAwaiter().GetResult()
+            $null = $process.WaitForExitAsync($effectiveToken).GetAwaiter().GetResult()
             $streams = [System.Threading.Tasks.Task]::WhenAll([System.Threading.Tasks.Task[]] @($standardOutputTask, $standardErrorTask))
-            $streams.WaitAsync($effectiveToken).GetAwaiter().GetResult()
+            $null = $streams.WaitAsync($effectiveToken).GetAwaiter().GetResult()
         }
         catch [System.OperationCanceledException] {
             $terminationKind = if ($CancellationToken.IsCancellationRequested) { 'Cancelled' } else { 'TimedOut' }

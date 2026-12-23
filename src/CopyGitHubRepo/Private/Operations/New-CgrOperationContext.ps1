@@ -1,4 +1,5 @@
 function New-CgrOperationContext {
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '', Justification = 'This function creates an in-memory invocation context only.')]
     <#
     .SYNOPSIS
     Validates finite operation deadlines and creates a per-invocation context.

@@ -210,8 +210,8 @@ function Copy-CgrApprovedGitHubRelease {
 
             if (@($approved.Assets).Count -gt 0) {
                 $assetBytes = 0L
-            foreach ($approvedAsset in @($approved.Assets)) { $assetBytes += [long] $approvedAsset.Size }
-            $downloadResult = Invoke-CgrNativeCommand -Operation AssetTransfer -SizeBytes $assetBytes -FilePath 'gh' -ArgumentList @('release', 'download', $tagName, '--repo', $SourceRepository.FullName, '--dir', $assetPath)
+                foreach ($approvedAsset in @($approved.Assets)) { $assetBytes += [long] $approvedAsset.Size }
+                $downloadResult = Invoke-CgrNativeCommand -Operation AssetTransfer -SizeBytes $assetBytes -FilePath 'gh' -ArgumentList @('release', 'download', $tagName, '--repo', $SourceRepository.FullName, '--dir', $assetPath)
                 if ($downloadResult.ExitCode -ne 0) {
                     $diagnostic = Protect-CgrDiagnosticText -Text ([string] $downloadResult.ErrorText)
                     $message = "GitHub CLI failed to download approved assets for release '$tagName'. $diagnostic"

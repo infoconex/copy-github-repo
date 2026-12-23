@@ -115,13 +115,13 @@ function Invoke-CgrGitHubApiReadRequest {
     )
 
     $context = Get-CgrCurrentOperationContext
-    $token = $context.CancellationToken
+    $cancellationToken = $context.CancellationToken
     $logicalDeadline = Get-CgrOperationDeadline -Operation GitHubRead -Context $context
     $attemptDeadline = Get-CgrOperationDeadline -Operation GitHubReadAttempt -Context $context
     $clock = [System.Diagnostics.Stopwatch]::StartNew()
     $remainingMilliseconds = [long] $MaxServerRetryAfterSeconds * 1000
     for ($attempt = 1; $attempt -le $MaxAttempts; $attempt++) {
-        $token.ThrowIfCancellationRequested()
+        $cancellationToken.ThrowIfCancellationRequested()
         $remaining = $logicalDeadline - $clock.Elapsed
         if ($remaining -le [TimeSpan]::Zero) {
             $exception = [System.TimeoutException]::new('The logical GitHub read deadline expired.')
@@ -130,7 +130,7 @@ function Invoke-CgrGitHubApiReadRequest {
         }
         $attemptTimeout = if ($attemptDeadline -lt $remaining) { $attemptDeadline } else { $remaining }
         try {
-            $result = Invoke-CgrNativeCommand -FilePath 'gh' -ArgumentList (@($ArgumentList) + @('--include')) -Operation GitHubReadAttempt -Timeout $attemptTimeout -CancellationToken $token -OperationContext $context
+            $result = Invoke-CgrNativeCommand -FilePath 'gh' -ArgumentList (@($ArgumentList) + @('--include')) -Operation GitHubReadAttempt -Timeout $attemptTimeout -CancellationToken $cancellationToken -OperationContext $context
         }
         catch {
             if ($_.FullyQualifiedErrorId -notlike 'NativeCommandTimedOut*') { throw }
@@ -205,7 +205,7 @@ function Invoke-CgrGitHubApiReadRequest {
             $result.RetryDiagnostic = 'Automatic retry stopped because the delay exceeds the remaining logical read deadline.'
             return $result
         }
-        Wait-CgrRetryDelay -Milliseconds $decision.DelayMilliseconds -CancellationToken $token
+        Wait-CgrRetryDelay -Milliseconds $decision.DelayMilliseconds -CancellationToken $cancellationToken
         $remainingMilliseconds -= $decision.DelayMilliseconds
     }
 }

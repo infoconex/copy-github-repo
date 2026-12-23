@@ -317,7 +317,8 @@ function Copy-GitHubRepository {
     }
 
     $plan = New-CgrMigrationPlan @planParameters
-    $workspaceBytes = Get-CgrObjectProperty -InputObject $plan.SourceState -Name 'PlanningWorkspaceBytes'
+    $approvedState = Get-CgrObjectProperty -InputObject $plan -Name 'SourceState'
+    $workspaceBytes = Get-CgrObjectProperty -InputObject $approvedState -Name 'PlanningWorkspaceBytes'
     if ($null -ne $workspaceBytes -and [long] $workspaceBytes -gt 0) { $CgrOperationContext.ReviewedSizeBytes = [long] $workspaceBytes }
 
     if ($PlanOnly) {

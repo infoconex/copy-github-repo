@@ -154,6 +154,7 @@ Describe 'Operation deadlines and cancellation' {
             $source = [System.Threading.CancellationTokenSource]::new()
             try {
                 $CgrOperationContext = New-CgrOperationContext -OperationTimeouts @{ GitTransfer = [TimeSpan]::FromSeconds(9) } -CancellationToken $source.Token
+                $CgrOperationContext.CancellationToken.CanBeCanceled | Should -BeTrue
                 Mock Invoke-CgrNativeCommand { [pscustomobject] @{ ExitCode = 0; Output = @() } }
                 Invoke-CgrGitCommand -HostName github.com -ArgumentList @('clone', 'example', 'destination') | Out-Null
                 Should -Invoke Invoke-CgrNativeCommand -Times 1 -Exactly -ParameterFilter {
@@ -162,6 +163,7 @@ Describe 'Operation deadlines and cancellation' {
                 }
                 & {
                     $CgrOperationContext = New-CgrOperationContext
+                    $CgrOperationContext.Timeouts.Count | Should -Be 0
                     (Get-CgrOperationDeadline -Operation GitTransfer -Context (Get-CgrCurrentOperationContext)).TotalMinutes | Should -Be 60
                 }
                 (Get-CgrOperationDeadline -Operation GitTransfer -Context (Get-CgrCurrentOperationContext)).TotalSeconds | Should -Be 9
@@ -188,6 +190,7 @@ Describe 'Operation deadlines and cancellation' {
             try {
                 $CgrOperationContext = New-CgrOperationContext -CancellationToken $source.Token
                 Mock Invoke-CgrNativeCommand { [pscustomobject] @{ ExitCode = 1; Output = @(); ErrorText = 'HTTP 503' } }
+                $CgrOperationContext.CancellationToken.CanBeCanceled | Should -BeTrue
                 Mock Wait-CgrRetryDelay {
                     $source.Cancel()
                     $CancellationToken.ThrowIfCancellationRequested()
@@ -222,12 +225,16 @@ Describe 'Operation deadlines and cancellation' {
             $childCommand = "Start-Sleep -Seconds 14; [System.IO.File]::WriteAllText('$escapedMarker', 'survived')"
             $encoded = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($childCommand))
             $escapedPath = $powerShellPath.Replace("'", "''")
-            $parentCommand = '$info = [System.Diagnostics.ProcessStartInfo]::new(); ' +
-                "[string] " + '$info.FileName' + " = '$escapedPath'; " +
-                '$info.UseShellExecute = $false; [void] $info.ArgumentList.Add(''-NoProfile''); ' +
-                '[void] $info.ArgumentList.Add(''-EncodedCommand''); ' +
-                "[void] " + '$info.ArgumentList.Add' + "('$encoded'); " +
-                '$child = [System.Diagnostics.Process]::Start($info); [Console]::WriteLine(''child-started''); Start-Sleep -Seconds 20'
+            $parentCommand = @(
+                '$info = [System.Diagnostics.ProcessStartInfo]::new();'
+                ('$info.FileName = ''{0}'';' -f $escapedPath)
+                '$info.UseShellExecute = $false;'
+                '[void] $info.ArgumentList.Add(''-NoProfile'');'
+                '[void] $info.ArgumentList.Add(''-EncodedCommand'');'
+                ('[void] $info.ArgumentList.Add(''{0}'');' -f $encoded)
+                '$child = [System.Diagnostics.Process]::Start($info);'
+                '[Console]::WriteLine(''child-started''); Start-Sleep -Seconds 30'
+            ) -join ' '
             $caught = $null
             try {
                 Invoke-CgrNativeCommand -FilePath $powerShellPath -ArgumentList @('-NoLogo', '-NoProfile', '-Command', $parentCommand) -Timeout ([TimeSpan]::FromSeconds(9))

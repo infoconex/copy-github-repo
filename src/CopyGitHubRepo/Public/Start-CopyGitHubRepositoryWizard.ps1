@@ -160,8 +160,14 @@ function Start-CopyGitHubRepositoryWizard {
 
     try {
         $activitySink = New-CgrWizardActivitySink
+        $wizardParameters = @{
+            HostName = $resolvedHostName
+            ExecutionGuard = $executionGuard
+            OperationTimeouts = $OperationTimeouts
+            CancellationToken = $CancellationToken
+        }
         $result = Invoke-CgrWithActivitySink -Sink $activitySink -Action {
-            Invoke-CgrRepositoryCopyWizard -HostName $resolvedHostName -ExecutionGuard $executionGuard -OperationTimeouts $OperationTimeouts -CancellationToken $CancellationToken
+            Invoke-CgrRepositoryCopyWizard @wizardParameters
         }
 
         if ($null -ne $result -and

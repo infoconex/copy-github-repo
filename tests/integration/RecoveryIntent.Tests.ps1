@@ -166,7 +166,7 @@ Describe 'Recovery intent and repository creation boundaries' {
                 }
                 throw [System.OperationCanceledException]::new('permission response cancelled')
             }
-            Mock Get-CgrRepository { [pscustomobject] @{ Id = 20L; NodeId = 'R_created'; FullName = 'acme/destination' } }
+            Mock Get-CgrRepository { [pscustomobject] @{ Id = 20L; NodeId = 'R_created'; FullName = 'acme/destination'; HtmlUrl = 'https://github.com/acme/destination' } }
             Mock Get-CgrActionsEnabled { $true }
             Mock Copy-CgrRepositorySnapshot { throw 'Publication must not start.' }
             $base = Join-Path $TestDrive 'permission-cancelled'

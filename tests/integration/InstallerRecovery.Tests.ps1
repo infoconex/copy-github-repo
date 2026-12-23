@@ -55,7 +55,7 @@ Describe 'Custom installer recovery contract' {
             if ($LiteralPath -like '*.stage*') {
                 return [pscustomobject] @{ Hash = 'INVALID' }
             }
-            Microsoft.PowerShell.Utility\Get-FileHash -LiteralPath $LiteralPath -Algorithm $Algorithm
+            Microsoft.PowerShell.Utility\Get-FileHash -LiteralPath $LiteralPath -Algorithm SHA256
         }
 
         { & $script:installer -SourcePath $script:fixture.Source -DestinationRoot $script:fixture.DestinationRoot -Force -Confirm:$false } | Should -Throw '*inventory differs*'

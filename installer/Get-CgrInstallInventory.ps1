@@ -31,5 +31,5 @@ function Get-CgrInstallInventory {
         }
     }
 
-    return ,$inventory
+    return , $inventory
 }

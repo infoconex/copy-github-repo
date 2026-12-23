@@ -10,8 +10,11 @@ function Test-CgrInstallPathWithin {
     )
 
     $relative = [System.IO.Path]::GetRelativePath($Parent, $Path)
-    return -not [System.IO.Path]::IsPathRooted($relative) -and
-        $relative -ne '..' -and
-        -not $relative.StartsWith("..$([System.IO.Path]::DirectorySeparatorChar)", [StringComparison]::Ordinal) -and
-        -not $relative.StartsWith("..$([System.IO.Path]::AltDirectorySeparatorChar)", [StringComparison]::Ordinal)
+    if ([System.IO.Path]::IsPathRooted($relative) -or $relative -eq '..') {
+        return $false
+    }
+
+    $parentPrefix = '..' + [System.IO.Path]::DirectorySeparatorChar
+    $alternatePrefix = '..' + [System.IO.Path]::AltDirectorySeparatorChar
+    return -not $relative.StartsWith($parentPrefix, [StringComparison]::Ordinal) -and -not $relative.StartsWith($alternatePrefix, [StringComparison]::Ordinal)
 }

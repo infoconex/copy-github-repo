@@ -30,6 +30,12 @@ function Format-CgrMigrationPlan {
         $lines.Add("| Include GitHub Releases | $includeReleases |")
         $lines.Add("| Restore Pages | $($Plan.RestorePages) |")
         $lines.Add("| Enable Actions after copy | $($Plan.EnableActionsAfterMigration) |")
+        $workflow = Get-CgrObjectProperty -InputObject $Plan -Name 'WorkflowActivation'
+        if ($workflow) {
+            $lines.Add("| Potential workflow activation | $($workflow.HasWorkflows) |")
+            $lines.Add("| Existing Actions enabled | $($workflow.OriginalActionsEnabled) |")
+            $lines.Add("| Workflow consent | $($workflow.AllowWorkflowActivation) |")
+        }
         $lines.Add("| Skip settings | $($Plan.SkipSettings) |")
         $lines.Add("| Plan only | $($Plan.PlanOnly) |")
 

@@ -7,6 +7,13 @@ BeforeAll {
 Describe 'GitHub Pages planning evidence' {
     BeforeEach {
         InModuleScope CopyGitHubRepo {
+            Mock Get-CgrWorkflowActivationPlan {
+                [pscustomobject] @{
+                    SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = [bool] $AllowWorkflowActivation
+                    OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false
+                }
+            }
+
             $script:repository = [pscustomobject] @{ FullName = 'acme/source'; DefaultBranch = 'main' }
             $script:snapshotState = [pscustomobject] @{ DefaultBranch = 'main' }
         }
@@ -14,6 +21,13 @@ Describe 'GitHub Pages planning evidence' {
 
     It 'represents a source without Pages explicitly as NotConfigured' {
         InModuleScope CopyGitHubRepo {
+            Mock Get-CgrWorkflowActivationPlan {
+                [pscustomobject] @{
+                    SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = [bool] $AllowWorkflowActivation
+                    OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false
+                }
+            }
+
             Mock Invoke-CgrGitHubApiReadRequest {
                 [pscustomobject] @{ ExitCode = 1; Output = @(); ErrorText = 'HTTP 404: Not Found' }
             }
@@ -30,6 +44,13 @@ Describe 'GitHub Pages planning evidence' {
 
     It 'captures Actions-based Pages without inventing a branch/path source' {
         InModuleScope CopyGitHubRepo {
+            Mock Get-CgrWorkflowActivationPlan {
+                [pscustomobject] @{
+                    SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = [bool] $AllowWorkflowActivation
+                    OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false
+                }
+            }
+
             Mock Invoke-CgrGitHubApiReadRequest {
                 $pages = [pscustomobject] @{ build_type = 'workflow'; cname = $null; https_enforced = $true }
                 [pscustomobject] @{ ExitCode = 0; Output = @($pages | ConvertTo-Json -Depth 10 -Compress); ErrorText = '' }
@@ -48,6 +69,13 @@ Describe 'GitHub Pages planning evidence' {
 
     It 'captures exact branch/path Pages configuration when Snapshot can represent it' {
         InModuleScope CopyGitHubRepo {
+            Mock Get-CgrWorkflowActivationPlan {
+                [pscustomobject] @{
+                    SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = [bool] $AllowWorkflowActivation
+                    OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false
+                }
+            }
+
             Mock Invoke-CgrGitHubApiReadRequest {
                 $pages = [pscustomobject] @{
                     build_type = 'legacy'
@@ -71,6 +99,13 @@ Describe 'GitHub Pages planning evidence' {
 
     It 'surfaces a branch/path configuration that Snapshot cannot represent' {
         InModuleScope CopyGitHubRepo {
+            Mock Get-CgrWorkflowActivationPlan {
+                [pscustomobject] @{
+                    SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = [bool] $AllowWorkflowActivation
+                    OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false
+                }
+            }
+
             Mock Invoke-CgrGitHubApiReadRequest {
                 $pages = [pscustomobject] @{
                     build_type = 'legacy'
@@ -90,6 +125,13 @@ Describe 'GitHub Pages planning evidence' {
 
     It 'accepts exact branch/path Pages configuration when FullHistory preserves the branch' {
         InModuleScope CopyGitHubRepo {
+            Mock Get-CgrWorkflowActivationPlan {
+                [pscustomobject] @{
+                    SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = [bool] $AllowWorkflowActivation
+                    OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false
+                }
+            }
+
             $fullHistoryState = [pscustomobject] @{
                 Refs = @('refs/heads/main aaaaa', 'refs/heads/gh-pages bbbbb', 'refs/tags/v1 ccccc')
             }
@@ -110,6 +152,13 @@ Describe 'GitHub Pages planning evidence' {
 
     It 'separates custom-domain and HTTPS intent from external readiness evidence' {
         InModuleScope CopyGitHubRepo {
+            Mock Get-CgrWorkflowActivationPlan {
+                [pscustomobject] @{
+                    SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = [bool] $AllowWorkflowActivation
+                    OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false
+                }
+            }
+
             Mock Invoke-CgrGitHubApiReadRequest {
                 $pages = [pscustomobject] @{
                     build_type = 'workflow'
@@ -136,6 +185,13 @@ Describe 'GitHub Pages planning evidence' {
 
     It 'surfaces unsupported build types instead of substituting another mode' {
         InModuleScope CopyGitHubRepo {
+            Mock Get-CgrWorkflowActivationPlan {
+                [pscustomobject] @{
+                    SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = [bool] $AllowWorkflowActivation
+                    OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false
+                }
+            }
+
             Mock Invoke-CgrGitHubApiReadRequest {
                 $pages = [pscustomobject] @{ build_type = 'future-mode' }
                 [pscustomobject] @{ ExitCode = 0; Output = @($pages | ConvertTo-Json -Depth 10 -Compress); ErrorText = '' }
@@ -153,6 +209,13 @@ Describe 'GitHub Pages planning evidence' {
 Describe 'GitHub Pages migration-plan integration' {
     BeforeEach {
         InModuleScope CopyGitHubRepo {
+            Mock Get-CgrWorkflowActivationPlan {
+                [pscustomobject] @{
+                    SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = [bool] $AllowWorkflowActivation
+                    OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false
+                }
+            }
+
             $script:sourceRepository = [pscustomobject] @{
                 FullName = 'acme/source'
                 Owner = 'acme'
@@ -177,6 +240,13 @@ Describe 'GitHub Pages migration-plan integration' {
 
     It 'binds the exact reviewed Pages evidence into Plan.Pages when RestorePages is requested' {
         InModuleScope CopyGitHubRepo {
+            Mock Get-CgrWorkflowActivationPlan {
+                [pscustomobject] @{
+                    SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = [bool] $AllowWorkflowActivation
+                    OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false
+                }
+            }
+
             $pagesEvidence = [pscustomobject] @{
                 Status = 'Configured'
                 Configured = $true
@@ -203,6 +273,13 @@ Describe 'GitHub Pages migration-plan integration' {
 
     It 'does not read or add Pages evidence when RestorePages is omitted' {
         InModuleScope CopyGitHubRepo {
+            Mock Get-CgrWorkflowActivationPlan {
+                [pscustomobject] @{
+                    SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = [bool] $AllowWorkflowActivation
+                    OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false
+                }
+            }
+
             Mock Get-CgrGitHubPagesPlanEvidence { throw 'Pages discovery must not run' }
 
             $plan = New-CgrMigrationPlan -SourceRepository $script:sourceRepository -DestinationRepository acme/destination -ContentMode Snapshot -DestinationVisibility private -CommitMessage 'Initial repository commit' -SkipSettings -PlanOnly
@@ -216,6 +293,13 @@ Describe 'GitHub Pages migration-plan integration' {
 Describe 'GitHub Pages plan rendering' {
     It 'shows the reviewed configuration, representability, external readiness, and drift-driving evidence' {
         InModuleScope CopyGitHubRepo {
+            Mock Get-CgrWorkflowActivationPlan {
+                [pscustomobject] @{
+                    SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = [bool] $AllowWorkflowActivation
+                    OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false
+                }
+            }
+
             $plan = [pscustomobject] @{
                 SourceRepository = 'acme/source'
                 DestinationRepository = 'acme/destination'
@@ -263,6 +347,13 @@ Describe 'GitHub Pages plan rendering' {
 
     It 'does not add a Pages section when RestorePages is omitted' {
         InModuleScope CopyGitHubRepo {
+            Mock Get-CgrWorkflowActivationPlan {
+                [pscustomobject] @{
+                    SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = [bool] $AllowWorkflowActivation
+                    OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false
+                }
+            }
+
             $plan = [pscustomobject] @{
                 SourceRepository = 'acme/source'
                 DestinationRepository = 'acme/destination'

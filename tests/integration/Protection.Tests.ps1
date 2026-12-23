@@ -7,7 +7,12 @@ BeforeAll {
 Describe 'Repository protection restoration' {
     It 'restores protection only after content verification and ordinary settings' {
         InModuleScope CopyGitHubRepo {
-            $plan = [pscustomobject] @{ SourceRepository = 'infoconex/source'; DestinationRepository = 'infoconex/destination'; SourceVisibility = 'public'; DestinationVisibility = 'public'; SourceDefaultBranch = 'main'; CommitMessage = 'Initial repository commit'; SkipSettings = $false }
+            $plan = [pscustomobject] @{
+                WorkflowActivation = [pscustomobject] @{
+                    SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = $false
+                    OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false
+                }
+                 SourceRepository = 'infoconex/source'; DestinationRepository = 'infoconex/destination'; SourceVisibility = 'public'; DestinationVisibility = 'public'; SourceDefaultBranch = 'main'; CommitMessage = 'Initial repository commit'; SkipSettings = $false }
             $source = [pscustomobject] @{ FullName = 'infoconex/source'; Id = 1L; NodeId = 'source-node' }
             $destination = [pscustomobject] @{ FullName = 'infoconex/destination'; Id = 2L; NodeId = 'destination-node'; HtmlUrl = 'https://github.com/infoconex/destination' }
             $script:sequence = [System.Collections.Generic.List[string]]::new()

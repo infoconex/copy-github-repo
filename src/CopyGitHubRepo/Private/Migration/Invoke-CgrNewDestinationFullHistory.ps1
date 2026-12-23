@@ -44,6 +44,9 @@ function Invoke-CgrNewDestinationFullHistory {
     }
 
     try {
+        $failureStage = 'InitializeWorkflowActivationGuard'
+        $workflowGuard = Initialize-CgrWorkflowActivationGuard -Plan $Plan -DestinationRepository $DestinationRepository -RecoveryIntent $RecoveryIntent -HostName $HostName
+        $failureStage = 'CopyFullHistory'
         if ($RecoveryIntent) {
             Set-CgrRecoveryIntentStage -Intent $RecoveryIntent -Stage 'ExecuteMigration' -Outcome AttemptedUnknown -Repository $DestinationRepository.FullName
         }
@@ -100,6 +103,8 @@ function Invoke-CgrNewDestinationFullHistory {
             -SourceRepository $SourceRepository `
             -DestinationRepository $verifiedDestination `
             -Verification $verification `
+            -WorkflowGuard $workflowGuard -RecoveryIntent $RecoveryIntent `
+            -ReleaseVerified (-not $Plan.IncludeReleases -or $releases.IsSuccessful) `
             -VerificationFailureReason 'FullHistoryVerificationFailed' `
             -CompletedSteps $completedSteps `
             -FailureStage ([ref] $failureStage) `
@@ -113,7 +118,7 @@ function Invoke-CgrNewDestinationFullHistory {
         $executionResult = [pscustomobject] @{
             PSTypeName = 'CopyGitHubRepo.MigrationExecutionResult'
             SchemaVersion = 1
-            Status = if (-not $verification.IsSuccessful) { 'FullHistoryVerificationFailed' } elseif (-not $releaseSuccessful) { 'ReleaseRestoreFailed' } elseif ($Plan.SkipSettings) { 'FullHistoryVerifiedSettingsSkipped' } elseif ($settings.IsSuccessful -and $protection.IsSuccessful) { 'CompletedWithSupportedSettings' } elseif (-not $settings.IsSuccessful) { 'SettingsRestoreFailed' } else { 'ProtectionRestoreFailed' }
+            Status = if (-not $configuration.WorkflowActivation.IsSuccessful) { 'WorkflowActivationPending' } elseif (-not $verification.IsSuccessful) { 'FullHistoryVerificationFailed' } elseif (-not $releaseSuccessful) { 'ReleaseRestoreFailed' } elseif ($Plan.SkipSettings) { 'FullHistoryVerifiedSettingsSkipped' } elseif ($settings.IsSuccessful -and $protection.IsSuccessful) { 'CompletedWithSupportedSettings' } elseif (-not $settings.IsSuccessful) { 'SettingsRestoreFailed' } else { 'ProtectionRestoreFailed' }
             SourceRepository = $Plan.SourceRepository
             ApprovedSourceState = $sourceState
             ActualCopiedSourceState = $copiedSourceEvidence
@@ -145,6 +150,7 @@ function Invoke-CgrNewDestinationFullHistory {
             Releases = $releases
             Settings = $settings
             Protection = $protection
+            WorkflowActivation = $configuration.WorkflowActivation
             Plan = $Plan
             CompletedSteps = @($completedSteps)
             StoppedBeforeSettingsRestore = -not $verification.IsSuccessful

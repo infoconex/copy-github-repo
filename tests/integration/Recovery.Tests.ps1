@@ -8,6 +8,11 @@ Describe 'Migration recovery reporting' {
     It 'writes a durable JSON recovery record with bounded guidance' {
         InModuleScope CopyGitHubRepo {
             $plan = [pscustomobject] @{
+                WorkflowActivation = [pscustomobject] @{
+                    SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = $false
+                    OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false
+                }
+                
                 SourceRepository = 'infoconex/source'
                 DestinationRepository = 'infoconex/destination'
                 SourceVisibility = 'private'
@@ -62,6 +67,11 @@ Describe 'Migration recovery reporting' {
                 HtmlUrl = 'https://github.com/infoconex/destination'; CloneUrl = 'https://github.com/infoconex/destination.git'; HostName = 'github.com'
             }
             $plan = [pscustomobject] @{
+                WorkflowActivation = [pscustomobject] @{
+                    SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = $false
+                    OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false
+                }
+                
                 Mode = 'NewDestination'
                 SourceRepository = 'infoconex/source'
                 DestinationRepository = 'infoconex/destination'

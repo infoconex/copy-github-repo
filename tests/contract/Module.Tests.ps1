@@ -28,6 +28,13 @@ Describe 'CopyGitHubRepo module' {
 }
 
 InModuleScope CopyGitHubRepo {
+            Mock Get-CgrWorkflowActivationPlan {
+                [pscustomobject] @{
+                    SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = [bool] $AllowWorkflowActivation
+                    OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false
+                }
+            }
+
     Describe 'Repository copy planning' {
         BeforeEach {
             $script:prerequisites = [pscustomobject] @{
@@ -239,12 +246,11 @@ InModuleScope CopyGitHubRepo {
             Should -Invoke Invoke-CgrApprovedMigrationPlan -Times 1 -Exactly -ParameterFilter { $Plan.DestinationVisibility -eq 'private' }
         }
 
-        It 'executes reviewed Pages restoration while continuing to reject generic Actions activation' {
-            Copy-GitHubRepository -SourceRepository infoconex/source -DestinationRepository infoconex/destination -RestorePages -Confirm:$false | Out-Null
-            Should -Invoke Invoke-CgrApprovedMigrationPlan -Times 1 -Exactly -ParameterFilter { $Plan.RestorePages }
-
-            { Copy-GitHubRepository -SourceRepository infoconex/source -DestinationRepository infoconex/destination -EnableActionsAfterMigration -Confirm:$false } |
-                Should -Throw -ErrorId 'EnableActionsAfterMigrationExecutionNotImplemented,Copy-GitHubRepository'
+        It 'passes explicit workflow activation consent through the approved plan' {
+            Copy-GitHubRepository -SourceRepository infoconex/source -DestinationRepository infoconex/destination -RestorePages -AllowWorkflowActivation -Confirm:$false | Out-Null
+            Should -Invoke Invoke-CgrApprovedMigrationPlan -Times 1 -Exactly -ParameterFilter {
+                $Plan.RestorePages -and $Plan.EnableActionsAfterMigration -and $Plan.WorkflowActivation.AllowWorkflowActivation
+            }
         }
 
         It 'requires exact same-name confirmation even when Confirm is explicitly disabled' {

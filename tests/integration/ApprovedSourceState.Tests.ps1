@@ -9,6 +9,11 @@ Describe 'Approved repository copy source state' {
         InModuleScope CopyGitHubRepo {
             $source = [pscustomobject] @{ FullName = 'infoconex/source'; Id = 10L; NodeId = 'R_source' }
             $plan = [pscustomobject] @{
+                WorkflowActivation = [pscustomobject] @{
+                    SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = $false
+                    OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false
+                }
+                
                 Mode = 'NewDestination'
                 ContentMode = 'Snapshot'
                 SourceRepository = 'infoconex/source'
@@ -39,6 +44,11 @@ Describe 'Approved repository copy source state' {
             $source = [pscustomobject] @{ FullName = 'infoconex/source'; Id = 10L; NodeId = 'R_source' }
             $existing = [pscustomobject] @{ FullName = 'infoconex/destination'; Id = 20L; NodeId = 'R_destination' }
             $plan = [pscustomobject] @{
+                WorkflowActivation = [pscustomobject] @{
+                    SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = $false
+                    OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false
+                }
+                
                 Mode = 'ExistingDestinationReplacement'
                 ContentMode = 'Snapshot'
                 SourceRepository = 'infoconex/source'
@@ -71,6 +81,11 @@ Describe 'Approved repository copy source state' {
         InModuleScope CopyGitHubRepo {
             $source = [pscustomobject] @{ FullName = 'infoconex/source' }
             $plan = [pscustomobject] @{
+                WorkflowActivation = [pscustomobject] @{
+                    SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = $false
+                    OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false
+                }
+                
                 Mode = 'NewDestination'
                 ContentMode = 'Snapshot'
                 SourceRepository = 'infoconex/source'

@@ -5,6 +5,13 @@ BeforeAll {
 }
 
 InModuleScope CopyGitHubRepo {
+            Mock Get-CgrWorkflowActivationPlan {
+                [pscustomobject] @{
+                    SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = [bool] $AllowWorkflowActivation
+                    OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false
+                }
+            }
+
     Describe 'Public existing-destination replacement safety boundary' {
         BeforeEach {
             $script:prerequisites = [pscustomobject] @{

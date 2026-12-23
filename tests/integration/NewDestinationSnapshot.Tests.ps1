@@ -14,6 +14,11 @@ Describe 'New-destination Snapshot orchestration' {
                 TreeSha = 'source-tree'
             }
             $plan = [pscustomobject] @{
+                WorkflowActivation = [pscustomobject] @{
+                    SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = $false
+                    OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false
+                }
+                
                 PSTypeName = 'CopyGitHubRepo.MigrationPlan'
                 SourceRepository = 'infoconex/source'
                 DestinationRepository = 'infoconex/destination'
@@ -103,6 +108,11 @@ Describe 'New-destination Snapshot orchestration' {
     It 'records CopySnapshot as the recovery stage when snapshot copy fails' {
         InModuleScope CopyGitHubRepo {
             $plan = [pscustomobject] @{
+                WorkflowActivation = [pscustomobject] @{
+                    SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = $false
+                    OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false
+                }
+                
                 PSTypeName = 'CopyGitHubRepo.MigrationPlan'
                 SourceRepository = 'infoconex/source'
                 DestinationRepository = 'infoconex/destination'

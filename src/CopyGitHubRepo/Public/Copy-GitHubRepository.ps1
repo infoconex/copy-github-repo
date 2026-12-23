@@ -34,9 +34,8 @@ function Copy-GitHubRepository {
 
     Mutating execution supports -WhatIf and -Confirm. Non-interactive mutation
     requires -Force. Changing destination visibility requires -Force. GitHub Pages
-    restoration is opt-in with -RestorePages. General Actions activation remains a
-    reserved switch and is not implemented for mutating execution. Version 1 supports
-    github.com only.
+    restoration is opt-in with -RestorePages. Workflow activation requires explicit
+    -AllowWorkflowActivation consent. Version 1 supports github.com only.
 
     .PARAMETER SourceRepository
     Specifies the source repository as owner/name. The source must exist and have
@@ -108,8 +107,9 @@ function Copy-GitHubRepository {
     revalidated immediately before mutation and incompatible drift fails closed.
 
     .PARAMETER EnableActionsAfterMigration
-    Requests Actions activation after the copy. Planning records the request, but
-    mutating execution rejects it because this behavior is not yet implemented.
+    Authorizes pausing Actions during publication and enabling eligible destinations
+    after independent verification. The alias -AllowWorkflowActivation has the same
+    meaning. Previously disabled destinations remain disabled.
 
     .PARAMETER SkipSettings
     Skips restoration of supported repository settings and repository protection.
@@ -221,6 +221,7 @@ function Copy-GitHubRepository {
 
         [switch] $RestorePages,
 
+        [Alias('AllowWorkflowActivation')]
         [switch] $EnableActionsAfterMigration,
 
         [switch] $SkipSettings,
@@ -308,12 +309,6 @@ function Copy-GitHubRepository {
         return $plan
     }
 
-    if ($EnableActionsAfterMigration) {
-        $message = 'Actions activation after repository copy is not implemented yet. Remove -EnableActionsAfterMigration and review the plan output.'
-        $exception = [System.NotSupportedException]::new($message)
-        $errorRecord = [System.Management.Automation.ErrorRecord]::new($exception, 'EnableActionsAfterMigrationExecutionNotImplemented', [System.Management.Automation.ErrorCategory]::NotImplemented, 'EnableActionsAfterMigration')
-        $PSCmdlet.ThrowTerminatingError($errorRecord)
-    }
     if ($NonInteractive -and -not $Force) {
         $message = 'Non-interactive mutation requires -Force for repository copies.'
         $exception = [System.InvalidOperationException]::new($message)

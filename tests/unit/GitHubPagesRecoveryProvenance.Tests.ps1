@@ -147,7 +147,7 @@ Describe 'GitHub Pages recovery provenance' {
             $replacement = [pscustomobject] @{ FullName = 'acme/destination'; Id = 202L; HtmlUrl = 'https://github.com/acme/destination' }
             $path = Join-Path $TestDrive 'claimed.json'
 
-            $reportPath = Write-CgrSameNameRecoveryReport -Plan $replacementPlan -SourceRepositoryId 101L -ArchiveRepository $archive -DestinationRepository $replacement -FailureStage 'ReleasePagesActivationGuard' -ErrorRecord $script:errorRecord -CompletedSteps $steps -PreferredReportPath $path
+            $reportPath = Write-CgrSameNameRecoveryReport -Plan $replacementPlan -SourceRepositoryId 101L -ArchiveRepository $archive -DestinationRepository $replacement -FailureStage 'VerifyReplacementGitHubPages' -ErrorRecord $script:errorRecord -CompletedSteps $steps -PreferredReportPath $path
             $report = Get-Content -LiteralPath $reportPath -Raw | ConvertFrom-Json
 
             $report.Pages.ReplacementCustomDomainClaim.Attempted | Should -BeTrue
@@ -186,7 +186,7 @@ Describe 'GitHub Pages recovery provenance' {
             $result.ReviewedConfiguration.CustomDomain | Should -Be 'docs.example.test'
             $result.DestinationCreationSucceeded | Should -BeTrue
             $result.AppliedConfiguration.CustomDomain | Should -Be 'docs.example.test'
-            $result.LastSuccessfulPagesStage | Should -Be 'ReleasePagesActivationGuard'
+            $result.LastSuccessfulPagesStage | Should -Be 'VerifyReplacementGitHubPages'
             $result.ExternalState.Ownership | Should -Be 'ExternalNotMigrated'
             $result.ExternalState.Migrated | Should -BeFalse
             $result.DnsMutationAttempted | Should -BeFalse

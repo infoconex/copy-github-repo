@@ -41,8 +41,6 @@ function Restore-CgrGitHubPagesConfiguration {
                     ReviewedConfiguration = $reviewedConfiguration
                 })
         }
-        if ($FailureStage) { $FailureStage.Value = 'ReleasePagesActivationGuard' }
-        Enable-CgrPagesWorkflowActivationAfterRestore -DestinationRepository $DestinationRepository -HostName $HostName
         return [pscustomobject] @{
             PSTypeName = 'CopyGitHubRepo.PagesRestoreResult'; Repository = $DestinationRepository.FullName
             Status = 'ReviewedNotConfigured'; Configured = $false; Restored = $false; Verified = $true
@@ -52,7 +50,7 @@ function Restore-CgrGitHubPagesConfiguration {
             DestinationCreationAttempted = $false
             DestinationCreationSucceeded = $false
             AppliedConfiguration = $null
-            LastSuccessfulPagesStage = 'ReleasePagesActivationGuard'
+            LastSuccessfulPagesStage = 'VerifyReviewedNoPagesState'
             ExternalState = $externalState
             DnsMutationAttempted = $false
             AutomaticRollbackAttempted = $false
@@ -281,8 +279,6 @@ function Restore-CgrGitHubPagesConfiguration {
             }
         }
 
-        if ($FailureStage) { $FailureStage.Value = 'ReleasePagesActivationGuard' }
-        Enable-CgrPagesWorkflowActivationAfterRestore -DestinationRepository $DestinationRepository -HostName $HostName
         return [pscustomobject] @{
             PSTypeName = 'CopyGitHubRepo.PagesRestoreResult'; Repository = $DestinationRepository.FullName
             Status = 'Restored'; Configured = $true; BuildType = $buildType; Source = $reviewedConfiguration.Source
@@ -303,7 +299,7 @@ function Restore-CgrGitHubPagesConfiguration {
                 CustomDomain = if (-not [string]::IsNullOrWhiteSpace([string] $customDomain)) { [string] $customDomain } else { $null }
                 HttpsEnforced = if ($httpsEnforcementStatus -eq 'Restored') { [bool] $httpsEnforced } else { $null }
             }
-            LastSuccessfulPagesStage = 'ReleasePagesActivationGuard'
+            LastSuccessfulPagesStage = 'VerifyReplacementGitHubPages'
             ExternalState = $externalState
             DnsMutationAttempted = $false
             AutomaticRollbackAttempted = $false

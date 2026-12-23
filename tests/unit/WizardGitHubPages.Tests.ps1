@@ -9,6 +9,11 @@ Describe 'Wizard GitHub Pages restoration' {
         InModuleScope CopyGitHubRepo {
             $source = [pscustomobject] @{ FullName = 'infoconex/source'; Owner = 'infoconex'; Visibility = 'public' }
             $plan = [pscustomobject] @{
+                WorkflowActivation = [pscustomobject] @{
+                    SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = $false
+                    OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false
+                }
+                
                 Mode = 'NewDestination'
                 SourceRepository = 'infoconex/source'
                 DestinationRepository = 'infoconex/destination'
@@ -63,6 +68,11 @@ Describe 'Wizard GitHub Pages restoration' {
         InModuleScope CopyGitHubRepo {
             $source = [pscustomobject] @{ FullName = 'infoconex/source'; Owner = 'infoconex'; Visibility = 'public' }
             $plan = [pscustomobject] @{
+                WorkflowActivation = [pscustomobject] @{
+                    SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = $false
+                    OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false
+                }
+                
                 Mode = 'NewDestination'; SourceRepository = 'infoconex/source'; DestinationRepository = 'infoconex/destination'; ArchiveRepository = $null
                 ContentMode = 'FullHistory'; DestinationVisibility = 'public'; RestorePages = $true
                 SourceState = [pscustomobject] @{ ContentMode = 'FullHistory'; Refs = @('refs/heads/main abc'); ReachableCommitCount = 1; DefaultBranch = 'main' }
@@ -93,6 +103,11 @@ Describe 'Wizard GitHub Pages restoration' {
         InModuleScope CopyGitHubRepo {
             $source = [pscustomobject] @{ FullName = 'infoconex/source'; Owner = 'infoconex'; Visibility = 'public' }
             $plan = [pscustomobject] @{
+                WorkflowActivation = [pscustomobject] @{
+                    SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = $false
+                    OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false
+                }
+                
                 Mode = 'NewDestination'; SourceRepository = 'infoconex/source'; DestinationRepository = 'infoconex/destination'; ArchiveRepository = $null
                 ContentMode = 'FullHistory'; DestinationVisibility = 'public'; RestorePages = $true
                 SourceState = [pscustomobject] @{ ContentMode = 'FullHistory'; Refs = @('refs/heads/gh-pages abc'); ReachableCommitCount = 1; DefaultBranch = 'main' }
@@ -132,6 +147,11 @@ Describe 'Wizard GitHub Pages restoration' {
             $source = [pscustomobject] @{ FullName = 'infoconex/source'; Owner = 'infoconex'; Visibility = 'public' }
             $expected = 'SOURCE=infoconex/source;ARCHIVE=infoconex/source-archive;REPLACEMENT=infoconex/source'
             $plan = [pscustomobject] @{
+                WorkflowActivation = [pscustomobject] @{
+                    SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = $false
+                    OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false
+                }
+                
                 Mode = 'SameNameReplacement'; SourceRepository = 'infoconex/source'; DestinationRepository = 'infoconex/source'; ArchiveRepository = 'infoconex/source-archive'
                 ContentMode = 'FullHistory'; DestinationVisibility = 'public'; RestorePages = $true
                 SourceState = [pscustomobject] @{ ContentMode = 'FullHistory'; Refs = @('refs/heads/main abc'); ReachableCommitCount = 1; DefaultBranch = 'main' }
@@ -173,6 +193,11 @@ Describe 'Wizard GitHub Pages restoration' {
         InModuleScope CopyGitHubRepo {
             $source = [pscustomobject] @{ FullName = 'infoconex/source'; Owner = 'infoconex'; Visibility = 'public' }
             $plan = [pscustomobject] @{
+                WorkflowActivation = [pscustomobject] @{
+                    SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = $false
+                    OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false
+                }
+                
                 Mode = 'NewDestination'; SourceRepository = 'infoconex/source'; DestinationRepository = 'infoconex/destination'; ArchiveRepository = $null
                 ContentMode = 'FullHistory'; DestinationVisibility = 'public'; RestorePages = $true
                 SourceState = [pscustomobject] @{ ContentMode = 'FullHistory'; Refs = @('refs/heads/main abc'); ReachableCommitCount = 1; DefaultBranch = 'main' }
@@ -210,6 +235,11 @@ Describe 'Wizard GitHub Pages restoration' {
         InModuleScope CopyGitHubRepo {
             $source = [pscustomobject] @{ FullName = 'infoconex/source'; Owner = 'infoconex'; Visibility = 'public' }
             $plan = [pscustomobject] @{
+                WorkflowActivation = [pscustomobject] @{
+                    SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = $false
+                    OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false
+                }
+                
                 Mode = 'NewDestination'; SourceRepository = 'infoconex/source'; DestinationRepository = 'infoconex/destination'; ArchiveRepository = $null
                 ContentMode = 'FullHistory'; DestinationVisibility = 'public'; RestorePages = $true
                 SourceState = [pscustomobject] @{ ContentMode = 'FullHistory'; Refs = @('refs/heads/main abc'); ReachableCommitCount = 1; DefaultBranch = 'main' }
@@ -249,6 +279,11 @@ Describe 'Wizard GitHub Pages restoration' {
         InModuleScope CopyGitHubRepo {
             $source = [pscustomobject] @{ FullName = 'infoconex/source'; Owner = 'infoconex'; Visibility = 'public' }
             $plan = [pscustomobject] @{
+                WorkflowActivation = [pscustomobject] @{
+                    SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = $false
+                    OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false
+                }
+                
                 Mode = 'NewDestination'; SourceRepository = 'infoconex/source'; DestinationRepository = 'infoconex/destination'; ArchiveRepository = $null
                 ContentMode = 'FullHistory'; DestinationVisibility = 'public'
                 SourceState = [pscustomobject] @{ ContentMode = 'FullHistory'; Refs = @('refs/heads/main abc'); ReachableCommitCount = 1; DefaultBranch = 'main' }

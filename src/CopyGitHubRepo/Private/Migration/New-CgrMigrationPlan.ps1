@@ -253,6 +253,9 @@ function New-CgrMigrationPlan {
         }
     }
 
+    $existingWorkflowDestination = if ($isSameNameReplacement -or $destinationExists) { $normalizedDestination } else { $null }
+    $workflowActivation = Get-CgrWorkflowActivationPlan -SourceRepository $SourceRepository -SourceState $sourceState -ReleaseCheckpointPlan $releaseCheckpointPlan -PagesPlan $pagesPlan -ExistingDestinationRepository $existingWorkflowDestination -AllowWorkflowActivation:$EnableActionsAfterMigration -HostName $HostName
+
     $steps = [System.Collections.Generic.List[object]]::new()
     if ($isSameNameReplacement) {
         $steps.Add([pscustomobject] @{
@@ -398,6 +401,7 @@ function New-CgrMigrationPlan {
         ReleaseCheckpointPlan = $releaseCheckpointPlan
         RestorePages = [bool] $RestorePages
         EnableActionsAfterMigration = [bool] $EnableActionsAfterMigration
+        WorkflowActivation = $workflowActivation
         SkipSettings = [bool] $SkipSettings
         Protection = $protectionPlan
         WillMutateGitHub = -not [bool] $PlanOnly

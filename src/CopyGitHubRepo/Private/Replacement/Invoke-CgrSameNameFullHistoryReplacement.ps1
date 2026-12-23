@@ -72,6 +72,9 @@ function Invoke-CgrSameNameFullHistoryReplacement {
         $repositoryIdentity = Assert-CgrReplacementRepositoryIdentity -SourceRepository $SourceRepository -ArchiveRepository $archive -ReplacementRepository $destination
         $completedSteps.Add([pscustomobject] @{ Order = $completedSteps.Count + 1; Name = 'VerifyReplacementRepositoryIdentity'; MutatedGitHub = $false; Verified = $true })
 
+        $failureStage = 'InitializeWorkflowActivationGuard'
+        $workflowGuard = Initialize-CgrWorkflowActivationGuard -Plan $Plan -DestinationRepository $destination -RecoveryIntent $RecoveryIntent -HostName $HostName
+
         $failureStage = 'CopyFullHistory'
         if ($RecoveryIntent) {
             Set-CgrRecoveryIntentStage -Intent $RecoveryIntent -Stage 'ExecuteMigration' -Outcome AttemptedUnknown -Repository $destination.FullName
@@ -126,10 +129,16 @@ function Invoke-CgrSameNameFullHistoryReplacement {
             -SourceRepository $SourceRepository `
             -DestinationRepository $verifiedDestination `
             -Verification $verification `
+            -WorkflowGuard $workflowGuard -RecoveryIntent $RecoveryIntent `
+            -ReleaseVerified (-not $includeReleases -or $releases.IsSuccessful) `
             -VerificationFailureReason 'FullHistoryVerificationFailed' `
             -CompletedSteps $completedSteps `
             -FailureStage ([ref] $failureStage) `
             -HostName $HostName
+        $workflowActivation = Get-CgrObjectProperty -InputObject $configuration -Name 'WorkflowActivation'
+        if ($null -eq $workflowActivation -and -not $workflowGuard.Required) {
+            $workflowActivation = [pscustomobject] @{ Status = 'NotRequired'; IsSuccessful = $true; IsComplete = $true }
+        }
         $settings = $configuration.Settings
         $protection = $configuration.Protection
 
@@ -141,7 +150,7 @@ function Invoke-CgrSameNameFullHistoryReplacement {
         $executionResult = [pscustomobject] @{
             PSTypeName = 'CopyGitHubRepo.MigrationExecutionResult'
             SchemaVersion = 1
-            Status = if (-not $verification.IsSuccessful) { 'FullHistoryVerificationFailed' } elseif (-not $releaseSuccessful) { 'ReleaseRestoreFailed' } elseif ($Plan.SkipSettings) { 'SameNameFullHistoryVerifiedSettingsSkipped' } elseif ($settings.IsSuccessful -and $protection.IsSuccessful) { 'SameNameReplacementCompleted' } elseif (-not $settings.IsSuccessful) { 'SettingsRestoreFailed' } else { 'ProtectionRestoreFailed' }
+            Status = if (-not $workflowActivation.IsSuccessful) { 'WorkflowActivationPending' } elseif (-not $verification.IsSuccessful) { 'FullHistoryVerificationFailed' } elseif (-not $releaseSuccessful) { 'ReleaseRestoreFailed' } elseif ($Plan.SkipSettings) { 'SameNameFullHistoryVerifiedSettingsSkipped' } elseif ($settings.IsSuccessful -and $protection.IsSuccessful) { 'SameNameReplacementCompleted' } elseif (-not $settings.IsSuccessful) { 'SettingsRestoreFailed' } else { 'ProtectionRestoreFailed' }
             SourceRepository = $Plan.SourceRepository
             ApprovedSourceState = $sourceState
             ActualCopiedSourceState = $copiedSourceEvidence
@@ -188,6 +197,7 @@ function Invoke-CgrSameNameFullHistoryReplacement {
             SnapshotCommitSha = $null
             SourceFullHistoryRefCount = @($sourceState.Refs).Count
             SourceReachableCommitCount = $sourceState.ReachableCommitCount
+            WorkflowActivation = $workflowActivation
             IsVerified = $verification.IsSuccessful -and $releaseSuccessful
             Verification = $verification
             Releases = $releases

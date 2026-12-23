@@ -39,6 +39,13 @@ function Get-GitHubRepository {
     parameter is omitted, archived state is not used as a filter. This parameter
     belongs to the Search parameter set.
 
+    .PARAMETER OperationTimeouts
+    Overrides finite TimeSpan deadlines by operation name. See the non-functional
+    requirements for supported names and defaults.
+
+    .PARAMETER CancellationToken
+    Cancels discovery and prevents further read attempts.
+
     .PARAMETER HostName
     Specifies the GitHub host used for discovery and authentication. The default
     is github.com. Version 1 supports github.com only. This parameter is available
@@ -96,9 +103,20 @@ function Get-GitHubRepository {
 
         [Parameter(ParameterSetName = 'ByRepository')]
         [Parameter(ParameterSetName = 'Search')]
+        [hashtable] $OperationTimeouts = @{},
+
+        [Parameter(ParameterSetName = 'ByRepository')]
+        [Parameter(ParameterSetName = 'Search')]
+        [System.Threading.CancellationToken] $CancellationToken = [System.Threading.CancellationToken]::None,
+
+        [Parameter(ParameterSetName = 'ByRepository')]
+        [Parameter(ParameterSetName = 'Search')]
         [ValidateNotNullOrEmpty()]
         [string] $HostName = 'github.com'
     )
+
+    $CgrOperationContext = New-CgrOperationContext -OperationTimeouts $OperationTimeouts -CancellationToken $CancellationToken
+    $CgrOperationContext.CancellationToken.ThrowIfCancellationRequested()
 
     Assert-CgrSupportedHostName -HostName $HostName
 

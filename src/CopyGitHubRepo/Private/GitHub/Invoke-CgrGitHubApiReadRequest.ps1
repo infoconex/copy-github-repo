@@ -114,9 +114,37 @@ function Invoke-CgrGitHubApiReadRequest {
         [int] $MaxServerRetryAfterSeconds = 60
     )
 
+    $context = Get-CgrCurrentOperationContext
+    $token = $context.CancellationToken
+    $logicalDeadline = Get-CgrOperationDeadline -Operation GitHubRead -Context $context
+    $attemptDeadline = Get-CgrOperationDeadline -Operation GitHubReadAttempt -Context $context
+    $clock = [System.Diagnostics.Stopwatch]::StartNew()
     $remainingMilliseconds = [long] $MaxServerRetryAfterSeconds * 1000
     for ($attempt = 1; $attempt -le $MaxAttempts; $attempt++) {
-        $result = Invoke-CgrNativeCommand -FilePath 'gh' -ArgumentList (@($ArgumentList) + @('--include'))
+        $token.ThrowIfCancellationRequested()
+        $remaining = $logicalDeadline - $clock.Elapsed
+        if ($remaining -le [TimeSpan]::Zero) {
+            $exception = [System.TimeoutException]::new('The logical GitHub read deadline expired.')
+            $errorRecord = [System.Management.Automation.ErrorRecord]::new($exception, 'GitHubReadTimedOut', [System.Management.Automation.ErrorCategory]::OperationTimeout, $null)
+            $PSCmdlet.ThrowTerminatingError($errorRecord)
+        }
+        $attemptTimeout = if ($attemptDeadline -lt $remaining) { $attemptDeadline } else { $remaining }
+        try {
+            $result = Invoke-CgrNativeCommand -FilePath 'gh' -ArgumentList (@($ArgumentList) + @('--include')) -Operation GitHubReadAttempt -Timeout $attemptTimeout -CancellationToken $token -OperationContext $context
+        }
+        catch {
+            if ($_.FullyQualifiedErrorId -notlike 'NativeCommandTimedOut*') { throw }
+            if ($clock.Elapsed -ge $logicalDeadline) {
+                $exception = [System.TimeoutException]::new('The logical GitHub read deadline expired.', $_.Exception)
+                $errorRecord = [System.Management.Automation.ErrorRecord]::new($exception, 'GitHubReadTimedOut', [System.Management.Automation.ErrorCategory]::OperationTimeout, $null)
+                $PSCmdlet.ThrowTerminatingError($errorRecord)
+            }
+            $result = [pscustomobject] @{
+                ExitCode = 1; Output = @(); StandardOutput = @()
+                ErrorText = 'Connection timed out during GitHub read attempt.'
+                StandardError = @($_.Exception.Data['StandardError'])
+            }
+        }
         $response = ConvertFrom-CgrGitHubApiHttpOutput -Lines @($result.Output)
         $statusCode = $response.StatusCode
         if (-not $response.HasHeaders -and [string] $result.ErrorText -match '(?i)\bHTTP\s+(?<code>[0-9]{3})\b') {
@@ -172,7 +200,12 @@ function Invoke-CgrGitHubApiReadRequest {
             return $result
         }
 
-        Start-Sleep -Milliseconds $decision.DelayMilliseconds
+        $logicalRemaining = ($logicalDeadline - $clock.Elapsed).TotalMilliseconds
+        if ($decision.DelayMilliseconds -ge $logicalRemaining) {
+            $result.RetryDiagnostic = 'Automatic retry stopped because the delay exceeds the remaining logical read deadline.'
+            return $result
+        }
+        Wait-CgrRetryDelay -Milliseconds $decision.DelayMilliseconds -CancellationToken $token
         $remainingMilliseconds -= $decision.DelayMilliseconds
     }
 }

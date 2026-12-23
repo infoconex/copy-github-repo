@@ -40,7 +40,7 @@ function Invoke-CgrGitHubApiMutation {
             $arguments.Add($inputPath)
         }
 
-        $result = Invoke-CgrNativeCommand -FilePath 'gh' -ArgumentList $arguments.ToArray()
+        $result = Invoke-CgrNativeCommand -FilePath 'gh' -ArgumentList $arguments.ToArray() -Operation GitHubMutation -RemoteMutation
         if ($result.ExitCode -ne 0) {
             $errorText = Protect-CgrDiagnosticText -Text ([string] $result.ErrorText)
             $message = "GitHub CLI API $Method request failed for '$Path'. $errorText"

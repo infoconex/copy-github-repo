@@ -57,6 +57,8 @@ For an interactive guided experience, use [`Start-CopyGitHubRepositoryWizard`](S
 
 | Parameter | Type | Required | Default | Accepted values / format | Description |
 | --- | --- | --- | --- | --- | --- |
+| `OperationTimeouts` | `Hashtable` | No | `@{}` | Operation name to positive finite `TimeSpan` | Overrides operation deadlines. See [non-functional requirements](../../product/non-functional-requirements.md) for names and defaults. |
+| `CancellationToken` | `CancellationToken` | No | `None` | .NET cancellation token | Cancels work and prevents further attempts. Inspect remote state after an interrupted mutation. |
 | `SourceRepository` | `String` | Yes | — | `owner/name` | Source repository. It must exist and contain a default branch with content. |
 | `DestinationRepository` | `String` | Yes | — | `owner/name` | Destination. A different existing destination requires explicit archive-and-replace parameters; the same name selects same-name replacement. |
 | `ContentMode` | `String` | No | `Snapshot` | `Snapshot`, `FullHistory` | Selects clean Snapshot publication or history-preserving Git transfer. |

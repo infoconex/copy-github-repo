@@ -24,6 +24,8 @@ Use this command to inspect one repository by exact identity or search repositor
 
 | Parameter | Type | Required | Default | Accepted values / format | Description |
 | --- | --- | --- | --- | --- | --- |
+| `OperationTimeouts` | `Hashtable` | No | `@{}` | Operation name to positive finite `TimeSpan` | Overrides operation deadlines. See [non-functional requirements](../../product/non-functional-requirements.md). |
+| `CancellationToken` | `CancellationToken` | No | `None` | .NET cancellation token | Cancels work and prevents further attempts. |
 | `Repository` | `String` | Yes in `ByRepository` | — | `owner/name` | Exact repository lookup. Cannot be combined with Search parameters. |
 | `Owner` | `String` | No | — | Owner login | Filters Search results by owner. |
 | `Name` | `String` | No | — | Text | Filters Search results by repository name. |

@@ -11,7 +11,7 @@ function Test-CgrGitHubRepositoryExistence {
 
     $normalizedRepository = ConvertTo-CgrRepositoryName -Repository $Repository
     $path = "repos/$normalizedRepository"
-    $result = Invoke-CgrNativeCommand `
+    $result = Invoke-CgrNativeCommand -Operation GitHubReadAttempt `
         -FilePath 'gh' `
         -ArgumentList @('api', '--hostname', $HostName, $path)
 

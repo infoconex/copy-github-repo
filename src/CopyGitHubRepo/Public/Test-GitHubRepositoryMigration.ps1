@@ -76,6 +76,15 @@ function Test-GitHubRepositoryMigration {
     .PARAMETER HostName
     Specifies the GitHub host used for discovery and authentication. The default is github.com.
 
+    .PARAMETER OperationTimeouts
+    Overrides finite TimeSpan deadlines by operation name. Supported names are
+    GitHubReadAttempt, GitHubRead, GitHubMutation, GitControl, GitTransfer,
+    AssetTransfer and LocalVerification.
+
+    .PARAMETER CancellationToken
+    Cancels ongoing operations and prevents subsequent attempts. A mutation may
+    have succeeded remotely when cancellation is reported.
+
     .EXAMPLE
     Test-GitHubRepositoryMigration `
         -SourceRepository infoconex/source `
@@ -159,11 +168,21 @@ function Test-GitHubRepositoryMigration {
 
         [psobject] $ApprovedPlan,
 
+        [hashtable] $OperationTimeouts = @{},
+
+        [System.Threading.CancellationToken] $CancellationToken = [System.Threading.CancellationToken]::None,
+
         [ValidateNotNullOrEmpty()]
         [string] $HostName = 'github.com'
     )
 
+    $CgrOperationContext = New-CgrOperationContext -OperationTimeouts $OperationTimeouts -CancellationToken $CancellationToken
+    $CgrOperationContext.CancellationToken.ThrowIfCancellationRequested()
+
     Assert-CgrSupportedHostName -HostName $HostName
+    $approvedState = Get-CgrObjectProperty -InputObject $ApprovedPlan -Name 'SourceState'
+    $workspaceBytes = Get-CgrObjectProperty -InputObject $approvedState -Name 'PlanningWorkspaceBytes'
+    if ($null -ne $workspaceBytes -and [long] $workspaceBytes -gt 0) { $CgrOperationContext.ReviewedSizeBytes = [long] $workspaceBytes }
 
     $releaseFilterWasSpecified = $PSBoundParameters.ContainsKey('ReleaseTag') -or
     $PSBoundParameters.ContainsKey('ReleaseExcludeTag') -or

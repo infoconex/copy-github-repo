@@ -70,6 +70,8 @@ Do not add author, creation-date, last-modified, or change-history headers. Git 
 | `Get-CgrRepositoryProtectionConfiguration` | Captures transferable protection while identifying settings that cannot be safely reproduced. |
 | `Get-CgrSnapshotHistory` | Reads Snapshot history evidence used to prove the destination contains a clean publication root. |
 | `Get-CgrSnapshotReleasePreservationEvidence` | Builds additive Snapshot `-IncludeReleases` provenance from immutable reviewed planning evidence plus completed execution results, or performs read-only destination observation after failure to record published checkpoint/tag/release/asset state without rollback or repair. |
+| `Get-CgrCurrentOperationContext` | Retrieves the invocation-local deadline and cancellation context, with finite defaults for standalone private calls. |
+| `Get-CgrOperationDeadline` | Resolves a finite operation deadline using overrides and reviewed size evidence. |
 | `Invoke-CgrActivityStage` | Wraps a logical operation with structured activity start/completion/failure signaling. |
 | `Invoke-CgrApprovedFullHistoryVerification` | Verifies copied FullHistory against the exact approved source evidence rather than a moving source. |
 | `Invoke-CgrApprovedMigrationPlan` | Executes only the reviewed plan and routes to the correct migration/replacement mode. |
@@ -78,13 +80,15 @@ Do not add author, creation-date, last-modified, or change-history headers. Git 
 | `Invoke-CgrGitCommand` | Runs Git with the repository authentication/environment conventions required by the module. |
 | `Invoke-CgrGitHubApiMutation` | Centralizes GitHub API mutation execution and application-grade error handling. |
 | `Invoke-CgrGitHubApiReadRequest` | Applies bounded retry/backoff only to side-effect-free GitHub API reads, honoring bounded server retry guidance while keeping mutation retries out of scope. |
-| `Invoke-CgrNativeCommand` | Captures native-process stdout, stderr, and exit status without leaking stream implementation details. |
+| `Invoke-CgrNativeCommand` | Runs native processes with finite deadlines, cancellation, stream capture, and best-effort process-tree cleanup. |
+| `New-CgrOperationContext` | Validates finite operation overrides and creates an invocation-local cancellation context. |
 | `Invoke-CgrNewDestinationFullHistory` | **Inline tier.** Orchestrates FullHistory copy, verification, optional approved-release restoration, settings/protection restoration, and recovery reporting for a new destination. |
 | `Invoke-CgrNewDestinationSnapshot` | **Inline tier.** Orchestrates Snapshot publication, verification, settings/protection restoration, and recovery reporting for a new destination. |
 | `Invoke-CgrPostVerificationConfigurationRestore` | Centralizes post-verification supported-settings, reviewed Pages restoration and workflow-activation completion, and planned-protection restoration, including `SkipSettings`, structured completeness results, and precise recovery-stage evidence. |
 | `Invoke-CgrRepositoryCopyWizard` | Implements the testable wizard state machine while keeping prompts separate from migration execution. |
 | `Invoke-CgrRepositoryFullHistoryVerification` | Compares live source and destination history when immutable approved evidence is not supplied. |
 | `Invoke-CgrRepositorySnapshotVerification` | Verifies destination tree/root-history semantics against approved Snapshot evidence. |
+| `Wait-CgrRetryDelay` | Waits for a bounded read retry and responds to cancellation. |
 | `Invoke-CgrSameNameFullHistoryReplacement` | **Inline tier.** Preserves the source as an archive before publishing a fresh same-name FullHistory replacement, with optional approved-release restoration from the preserved archive. |
 | `Invoke-CgrSameNameSnapshotReplacement` | **Inline tier.** Preserves the source as an archive before publishing a fresh same-name Snapshot replacement. |
 | `Invoke-CgrWithActivitySink` | Scopes activity event delivery to the current operation without global presentation coupling. |

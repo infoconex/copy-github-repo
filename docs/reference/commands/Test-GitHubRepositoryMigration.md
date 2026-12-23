@@ -33,6 +33,8 @@ Use this command when you want an independent verification result for a complete
 
 | Parameter | Type | Required | Default | Accepted values / format | Description |
 | --- | --- | --- | --- | --- | --- |
+| `OperationTimeouts` | `Hashtable` | No | `@{}` | Operation name to positive finite `TimeSpan` | Overrides operation deadlines. See [non-functional requirements](../../product/non-functional-requirements.md) for names and defaults. |
+| `CancellationToken` | `CancellationToken` | No | `None` | .NET cancellation token | Cancels work and prevents further attempts. Inspect remote state after an interrupted mutation. |
 | `SourceRepository` | `String` | Yes | — | `owner/name` | Source repository identity associated with the migration. Approved Pages verification requires it to match the reviewed plan. |
 | `DestinationRepository` | `String` | Yes | — | `owner/name` | Destination repository whose migrated content and requested GitHub-side state are independently read and checked. Approved Pages verification requires it to match the reviewed plan. |
 | `ContentMode` | `String` | No | `Snapshot` | `Snapshot`, `FullHistory` | Selects the verification contract. Use the same mode as the migration. |

@@ -33,6 +33,10 @@ Describe 'Recovery E2E scoped settings readback drift' {
                     [string[]] $ArgumentList = @(),
                     [string[]] $PrefixArgumentList = @(),
                     [hashtable] $Environment = @{},
+                    [string] $Operation,
+                    [switch] $RemoteMutation,
+                    [AllowNull()] [psobject] $OperationContext,
+                    [AllowNull()] [Nullable[long]] $SizeBytes,
                     [TimeSpan] $Timeout = [System.Threading.Timeout]::InfiniteTimeSpan,
                     [System.Threading.CancellationToken] $CancellationToken = [System.Threading.CancellationToken]::None
                 )

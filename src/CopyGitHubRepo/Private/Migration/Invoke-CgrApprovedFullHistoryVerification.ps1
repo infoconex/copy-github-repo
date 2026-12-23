@@ -31,9 +31,9 @@ function Invoke-CgrApprovedFullHistoryVerification {
             $PSCmdlet.ThrowTerminatingError($errorRecord)
         }
 
-        $refsResult = Invoke-CgrNativeCommand -FilePath 'git' -ArgumentList @('-C', $destinationPath, 'for-each-ref', '--format=%(refname) %(objectname)', 'refs/heads', 'refs/tags')
-        $commitCountResult = Invoke-CgrNativeCommand -FilePath 'git' -ArgumentList @('-C', $destinationPath, 'rev-list', '--all', '--count')
-        $branchesResult = Invoke-CgrNativeCommand -FilePath 'git' -ArgumentList @('-C', $destinationPath, 'for-each-ref', '--format=%(refname)', 'refs/heads')
+        $refsResult = Invoke-CgrNativeCommand -Operation LocalVerification -FilePath 'git' -ArgumentList @('-C', $destinationPath, 'for-each-ref', '--format=%(refname) %(objectname)', 'refs/heads', 'refs/tags')
+        $commitCountResult = Invoke-CgrNativeCommand -Operation LocalVerification -FilePath 'git' -ArgumentList @('-C', $destinationPath, 'rev-list', '--all', '--count')
+        $branchesResult = Invoke-CgrNativeCommand -Operation LocalVerification -FilePath 'git' -ArgumentList @('-C', $destinationPath, 'for-each-ref', '--format=%(refname)', 'refs/heads')
         foreach ($command in @($refsResult, $commitCountResult, $branchesResult)) {
             if ($command.ExitCode -ne 0) {
                 $message = "Git failed while verifying FullHistory destination '$($DestinationRepository.FullName)'. $($command.ErrorText)"
@@ -46,7 +46,7 @@ function Invoke-CgrApprovedFullHistoryVerification {
         $branches = @($branchesResult.Output | ForEach-Object { $_.ToString() } | Sort-Object)
         $destinationBranchTrees = [System.Collections.Generic.List[string]]::new()
         foreach ($branch in $branches) {
-            $treeResult = Invoke-CgrNativeCommand -FilePath 'git' -ArgumentList @('-C', $destinationPath, 'rev-parse', "$branch^{tree}")
+            $treeResult = Invoke-CgrNativeCommand -Operation LocalVerification -FilePath 'git' -ArgumentList @('-C', $destinationPath, 'rev-parse', "$branch^{tree}")
             if ($treeResult.ExitCode -ne 0) {
                 $message = "Git failed to read destination branch-tip tree '$branch' during FullHistory verification."
                 $exception = [System.InvalidOperationException]::new((Protect-CgrDiagnosticText -Text $message))

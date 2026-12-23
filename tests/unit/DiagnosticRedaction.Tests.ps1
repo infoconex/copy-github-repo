@@ -123,7 +123,7 @@ Describe 'Diagnostic credential protection' {
                 $caught = $null
                 try {
                     if ($mode -eq 'Cancellation') { $source.CancelAfter(4000) }
-                    $timeout = if ($mode -eq 'Timeout') { [TimeSpan]::FromSeconds(4) } else { [System.Threading.Timeout]::InfiniteTimeSpan }
+                    $timeout = if ($mode -eq 'Timeout') { [TimeSpan]::FromSeconds(4) } else { [TimeSpan]::FromSeconds(30) }
                     Invoke-CgrNativeCommand -FilePath $powerShellPath -ArgumentList @('-NoLogo', '-NoProfile', '-Command', $command) -Timeout $timeout -CancellationToken $source.Token
                 }
                 catch { $caught = $_ }

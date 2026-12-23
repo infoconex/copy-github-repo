@@ -47,7 +47,7 @@ function Invoke-CgrRepositorySnapshotVerification {
                 $errorRecord = [System.Management.Automation.ErrorRecord]::new($exception, 'VerificationSourceRepositoryCloneFailed', [System.Management.Automation.ErrorCategory]::InvalidOperation, $SourceRepository.FullName)
                 $PSCmdlet.ThrowTerminatingError($errorRecord)
             }
-            $sourceTreeResult = Invoke-CgrNativeCommand -FilePath 'git' -ArgumentList @('-C', $sourcePath, 'rev-parse', 'HEAD^{tree}')
+            $sourceTreeResult = Invoke-CgrNativeCommand -Operation LocalVerification -FilePath 'git' -ArgumentList @('-C', $sourcePath, 'rev-parse', 'HEAD^{tree}')
             if ($sourceTreeResult.ExitCode -ne 0) {
                 $message = "Git verification command failed for '$($SourceRepository.FullName)'. $($sourceTreeResult.ErrorText)"
                 $exception = [System.InvalidOperationException]::new((Protect-CgrDiagnosticText -Text $message.Trim()))
@@ -67,10 +67,10 @@ function Invoke-CgrRepositorySnapshotVerification {
             $PSCmdlet.ThrowTerminatingError($errorRecord)
         }
 
-        $destinationTreeResult = Invoke-CgrNativeCommand -FilePath 'git' -ArgumentList @('-C', $destinationPath, 'rev-parse', 'HEAD^{tree}')
-        $destinationCommitResult = Invoke-CgrNativeCommand -FilePath 'git' -ArgumentList @('-C', $destinationPath, 'rev-parse', 'HEAD')
-        $destinationCommitCountResult = Invoke-CgrNativeCommand -FilePath 'git' -ArgumentList @('-C', $destinationPath, 'rev-list', '--count', 'HEAD')
-        $destinationParentResult = Invoke-CgrNativeCommand -FilePath 'git' -ArgumentList @('-C', $destinationPath, 'rev-list', '--parents', '-n', '1', 'HEAD')
+        $destinationTreeResult = Invoke-CgrNativeCommand -Operation LocalVerification -FilePath 'git' -ArgumentList @('-C', $destinationPath, 'rev-parse', 'HEAD^{tree}')
+        $destinationCommitResult = Invoke-CgrNativeCommand -Operation LocalVerification -FilePath 'git' -ArgumentList @('-C', $destinationPath, 'rev-parse', 'HEAD')
+        $destinationCommitCountResult = Invoke-CgrNativeCommand -Operation LocalVerification -FilePath 'git' -ArgumentList @('-C', $destinationPath, 'rev-list', '--count', 'HEAD')
+        $destinationParentResult = Invoke-CgrNativeCommand -Operation LocalVerification -FilePath 'git' -ArgumentList @('-C', $destinationPath, 'rev-list', '--parents', '-n', '1', 'HEAD')
 
         $verificationCommands = @(
             [pscustomobject] @{ Result = $destinationTreeResult; ErrorId = 'VerificationDestinationTreeReadFailed'; Target = $DestinationRepository.FullName }

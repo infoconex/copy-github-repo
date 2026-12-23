@@ -31,7 +31,7 @@ function Rename-CgrGitHubRepository {
     $activityMessage = "Archive '$($SourceRepository.FullName)' as '$normalizedArchive'"
     Send-CgrActivityEvent -Name 'ArchiveRepository' -State Started -Message $activityMessage
     $path = "repos/$($SourceRepository.FullName)"
-    $result = Invoke-CgrNativeCommand -FilePath 'gh' -ArgumentList @('api', '--hostname', $HostName, '-X', 'PATCH', $path, '-f', "name=$($archiveParts[1])")
+    $result = Invoke-CgrNativeCommand -Operation GitHubMutation -RemoteMutation -FilePath 'gh' -ArgumentList @('api', '--hostname', $HostName, '-X', 'PATCH', $path, '-f', "name=$($archiveParts[1])")
 
     if ($result.ExitCode -ne 0) {
         Send-CgrActivityEvent -Name 'ArchiveRepository' -State Failed -Message $activityMessage

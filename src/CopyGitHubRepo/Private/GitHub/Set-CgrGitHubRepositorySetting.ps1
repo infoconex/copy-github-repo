@@ -71,7 +71,7 @@ function Set-CgrGitHubRepositorySetting {
     }
 
     if ($patchArguments.Count -gt 7) {
-        $result = Invoke-CgrNativeCommand -FilePath 'gh' -ArgumentList $patchArguments.ToArray()
+        $result = Invoke-CgrNativeCommand -Operation GitHubMutation -RemoteMutation -FilePath 'gh' -ArgumentList $patchArguments.ToArray()
         if ($result.ExitCode -ne 0) {
             $message = "GitHub CLI failed to restore repository settings for '$($DestinationRepository.FullName)'. $($result.ErrorText)"
             $exception = [System.InvalidOperationException]::new((Protect-CgrDiagnosticText -Text $message.Trim()))
@@ -98,7 +98,7 @@ function Set-CgrGitHubRepositorySetting {
             $topicsInputPath = Join-Path ([System.IO.Path]::GetTempPath()) "copy-github-repo-topics-$([guid]::NewGuid().ToString('N')).json"
             try {
                 @{ names = $sourceTopicList } | ConvertTo-Json -Compress | Set-Content -LiteralPath $topicsInputPath -Encoding utf8NoBOM | Out-Null
-                $topicsResult = Invoke-CgrNativeCommand -FilePath 'gh' -ArgumentList @('api', '--hostname', $HostName, '-X', 'PUT', "repos/$($DestinationRepository.FullName)/topics", '--input', $topicsInputPath)
+                $topicsResult = Invoke-CgrNativeCommand -Operation GitHubMutation -RemoteMutation -FilePath 'gh' -ArgumentList @('api', '--hostname', $HostName, '-X', 'PUT', "repos/$($DestinationRepository.FullName)/topics", '--input', $topicsInputPath)
                 if ($topicsResult.ExitCode -ne 0) {
                     $message = "GitHub CLI failed to restore repository topics for '$($DestinationRepository.FullName)'. $($topicsResult.ErrorText)"
                     $exception = [System.InvalidOperationException]::new((Protect-CgrDiagnosticText -Text $message.Trim()))

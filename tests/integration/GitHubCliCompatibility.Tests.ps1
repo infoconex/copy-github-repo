@@ -1,4 +1,7 @@
 BeforeAll {
+    $repositoryRoot = Split-Path -Parent $PSScriptRoot
+    $modulePath = Join-Path $repositoryRoot 'src/CopyGitHubRepo/CopyGitHubRepo.psd1'
+    Import-Module $modulePath -Force
     $script:gh = Get-Command gh -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
 }
 
@@ -43,6 +46,7 @@ Describe 'GitHub CLI compatibility with a local HTTP fixture' {
                     $start.ArgumentList.Add($argument)
                 }
                 if ($explicit) {
+                    $start.ArgumentList.Add('--include')
                     $start.ArgumentList.Add('--header')
                     $start.ArgumentList.Add('X-GitHub-Api-Version: 2026-03-10')
                 }
@@ -97,6 +101,16 @@ Describe 'GitHub CLI compatibility with a local HTTP fixture' {
                 $process.WaitForExit(15000) | Should -BeTrue
                 $process.ExitCode | Should -Be 0
                 $output = $process.StandardOutput.ReadToEnd()
+                if ($explicit) {
+                    $httpLines = @($output -split '\r?\n')
+                    $response = & (Get-Module CopyGitHubRepo) {
+                        param($Lines)
+                        ConvertFrom-CgrGitHubApiHttpOutput -Lines $Lines
+                    } $httpLines
+                    $response.HasHeaders | Should -BeTrue
+                    $response.StatusCode | Should -Be 200
+                    $output = $response.Body
+                }
                 $pages = ConvertFrom-Json -InputObject $output -NoEnumerate
                 $pages.Count | Should -Be 2
                 $pages[0][0].id | Should -Be 1

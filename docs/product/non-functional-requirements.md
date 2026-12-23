@@ -38,7 +38,7 @@ A repository being functionally supported does not imply that every possible rep
 | LFS dataset size | No hard supported maximum is claimed | Characterized; local disk amplification can be material. |
 | Disk/temp capacity | A defensible known lower-bound shortage fails before GitHub mutation; additional headroom is advisory | Implemented/tested preflight with normal recovery semantics for later exhaustion. |
 | Memory | No fixed memory ceiling is claimed | Peak child-process-tree memory remains an observational/characterization concern rather than a release limit. |
-| Native process timeout/cancellation | The centralized native-process boundary supports explicit finite timeout and explicit cancellation, with process-tree termination and captured evidence | Implemented/tested. Default timeout remains `InfiniteTimeSpan`; no universal finite duration is promised. |
+| Native process timeout/cancellation | Every native operation has a finite, operation-specific deadline and supports controlled cancellation | Implemented and tested. Process-tree cleanup is best effort. |
 | API throttling/retry | Side-effect-free GitHub API reads use bounded transient retry/backoff; mutating GitHub API calls are deliberately not automatically replayed | Implemented and deterministically tested. |
 | Retry/idempotency | Pre-mutation retries may proceed after a fresh plan; post-mutation retry requires inspection of preserved state/evidence | Implemented and deterministically tested. |
 | Process interruption | Controlled cancellation is supported; raw Ctrl+C/session/hard-termination behavior remains host/OS dependent | Deterministic interruption contract implemented; no guarantee that abrupt termination can always create recovery evidence. |
@@ -92,14 +92,28 @@ The detailed authority is [`github-api-retry-policy.md`](../engineering/github-a
 
 Git, GitHub CLI, and Git LFS are native external processes routed through `Invoke-CgrNativeCommand`. The centralized boundary supports:
 
-- an explicit finite `TimeSpan` timeout when a caller has a defensible bound;
+- a finite operation-specific `TimeSpan` timeout, with per-operation overrides;
 - an explicit `CancellationToken` for controlled cancellation;
 - distinct `NativeCommandTimedOut` and `NativeCommandCancelled` terminating errors;
 - best-effort termination of the full child process tree on timeout/cancellation;
 - capture of stdout/stderr before the timeout/cancellation error is surfaced;
 - unchanged ordinary exit-code behavior when the native process exits normally.
 
-The default timeout remains `InfiniteTimeSpan`. Characterization has not established one finite duration that is defensible for clone, push, LFS, and GitHub CLI operations across supported repository sizes and network conditions. This is an accepted limitation, not a promise of universal hang prevention.
+The public commands accept `-OperationTimeouts`, a hashtable of positive finite TimeSpan overrides, and `-CancellationToken`. Defaults are operation-specific.
+
+| Operation | Default |
+| --- | --- |
+| GitHubReadAttempt | 60 seconds |
+| GitHubRead | 180 seconds including retry waits |
+| GitHubMutation | 120 seconds, one attempt |
+| GitControl | 60 seconds |
+| GitTransfer | 30 minutes plus 10 minutes per started GiB, or 60 minutes when size is unknown |
+| AssetTransfer | 15 minutes plus 5 minutes per started GiB, or 30 minutes when size is unknown |
+| LocalVerification | 15 minutes plus 5 minutes per started GiB, or 30 minutes when size is unknown |
+
+Repository transfer and verification estimates use the reviewed planning workspace size as a proxy when available. It can differ from network transfer size. Asset transfer uses the approved asset sizes. The platform timer range caps defaults and overrides. Cancellation interrupts retry waits and prevents further attempts. A mutation interrupted after process start has an unknown remote outcome and must be inspected before retrying. No automatic replay or rollback is performed.
+
+For example, `-OperationTimeouts @{ GitTransfer = [TimeSpan]::FromHours(3) }` gives transfers a three-hour deadline.
 
 An explicit cancellation token is not the same as terminal Ctrl+C or hard process/session termination. Raw signal propagation and whether catch/finally/recovery reporting can complete are host/OS dependent. Absence of a recovery file after abrupt termination does not prove that no GitHub mutation occurred.
 
@@ -147,7 +161,7 @@ Material OS differences may still exist in filesystem free-space reporting, chil
 | API rate limiting | Retry bounded side-effect-free reads while never hiding ambiguous mutation behind unsafe replay | Implemented/tested. |
 | Transient network/API failure | Retry only recognized bounded read failures; fail clearly otherwise and preserve mutation evidence | Implemented/tested for GitHub API reads. |
 | Authentication expires mid-operation | Fail explicitly; mutation status determined by stage/evidence | Fail-fast auth behavior plus normal recovery model. |
-| Native command hangs | Explicit finite timeout/cancellation is available and fails distinctly | Implemented/tested; no finite universal default claimed. |
+| Native command hangs | Finite operation-specific deadlines and cancellation fail distinctly | Implemented and tested; no fixed completion-time SLA is claimed. |
 | User/process interruption | Never imply automatic rollback; preserve evidence when the host/process remains capable | Deterministic contract implemented; raw signal behavior remains host/OS dependent. |
 | Retry after pre-mutation failure | New plan/retry may proceed after the cause is corrected | Supported safety model. |
 | Retry after partial mutation | Inspect state/evidence first; no blind replay | Implemented/tested. |
@@ -157,7 +171,7 @@ Canonical scenario identifiers and their automated/live evidence mappings belong
 
 ## Release-readiness treatment
 
-A non-functional limitation must be described directly and explicitly dispositioned for the exact release candidate. The current accepted boundaries include no universal finite native-command timeout, no hard repository-size maximum or completion-time SLA, host-dependent raw interruption behavior, and no automatic replay/rollback after ambiguous mutation.
+A non-functional limitation must be described directly and explicitly dispositioned for the exact release candidate. The current accepted boundaries include no guaranteed termination of detached descendants, no hard repository-size maximum or completion-time SLA, host-dependent raw interruption behavior, and no automatic replay/rollback after ambiguous mutation.
 
 A release candidate is not ready merely because these mechanisms exist in source. Exact-candidate automated evidence, any required live evidence, documentation, and release-specific accepted limitations must all be evaluated under [`release-readiness.md`](../release/release-readiness.md).
 

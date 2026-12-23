@@ -23,6 +23,8 @@ Plain migrations without `-RestorePages` do not gain an implicit guarantee that 
 
 The repository's Pages design was motivated by the fact that a push-triggered Pages deployment workflow can configure and deploy Pages at the same Git boundary where migration publishes content. A copied workflow can therefore become available before first-class Pages restoration unless activation is controlled.
 
+Where the Pages guard is requested, disabling Actions requires an explicit Boolean `enabled=false` readback before publication. Releasing the guard requires an explicit Boolean `enabled=true` readback. Missing, null, or malformed values fail verification.
+
 This is an implicit-activation risk, not successful Pages migration. The implementation prevents a copied Pages workflow from establishing an unreviewed Pages end state before the reviewed Pages restoration/verification boundary where that guard applies.
 
 ## Actions-based Pages

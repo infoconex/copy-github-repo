@@ -57,6 +57,69 @@ Describe 'GitHub Pages workflow activation guard' {
         }
     }
 
+    It 'requires an explicit Boolean false to verify the disabled guard' {
+        InModuleScope CopyGitHubRepo {
+            $script:CgrPagesWorkflowActivationGuardRequested = $true
+            Mock Send-CgrActivityEvent {}
+            Mock Get-CgrGitHubApi {
+                if ($Path -eq 'users/acme') { return [pscustomobject] @{ type = 'Organization' } }
+                return $script:permissionReadback
+            }
+            Mock Get-CgrRepository { [pscustomobject] @{ Id = 20L; NodeId = 'R_destination'; FullName = 'acme/destination' } }
+            Mock Invoke-CgrGitHubApiMutation {
+                if ($Method -eq 'POST') { return [pscustomobject] @{ id = 20L; node_id = 'R_destination'; full_name = 'acme/destination' } }
+            }
+
+            try {
+                $cases = @(
+                    [pscustomobject] @{}
+                    [pscustomobject] @{ enabled = $null }
+                    [pscustomobject] @{ enabled = 'false' }
+                    [pscustomobject] @{ enabled = 0 }
+                    [pscustomobject] @{ enabled = $true }
+                    [pscustomobject] @{ enabled = @($false) }
+                )
+                foreach ($readback in $cases) {
+                    $script:permissionReadback = $readback
+                    { New-CgrGitHubRepository -Repository 'acme/destination' -Visibility public } |
+                        Should -Throw -ErrorId 'PagesWorkflowActivationGuardVerificationFailed,New-CgrGitHubRepository'
+                }
+            }
+            finally {
+                Remove-Variable -Name CgrPagesWorkflowActivationGuardRequested -Scope Script -ErrorAction SilentlyContinue
+                Remove-Variable -Name permissionReadback -Scope Script -ErrorAction SilentlyContinue
+            }
+        }
+    }
+
+    It 'requires an explicit Boolean true to verify guard release' {
+        InModuleScope CopyGitHubRepo {
+            Mock Invoke-CgrGitHubApiMutation {}
+            Mock Get-CgrGitHubApi { $script:permissionReadback }
+            $destination = [pscustomobject] @{ FullName = 'acme/destination' }
+            try {
+                $cases = @(
+                    [pscustomobject] @{}
+                    [pscustomobject] @{ enabled = $null }
+                    [pscustomobject] @{ enabled = 'true' }
+                    [pscustomobject] @{ enabled = 1 }
+                    [pscustomobject] @{ enabled = $false }
+                    [pscustomobject] @{ enabled = @($true) }
+                )
+                foreach ($readback in $cases) {
+                    $script:permissionReadback = $readback
+                    { Enable-CgrPagesWorkflowActivationAfterRestore -DestinationRepository $destination } |
+                        Should -Throw -ErrorId 'PagesWorkflowActivationGuardReleaseFailed'
+                }
+                $script:permissionReadback = [pscustomobject] @{ enabled = $true }
+                { Enable-CgrPagesWorkflowActivationAfterRestore -DestinationRepository $destination } | Should -Not -Throw
+            }
+            finally {
+                Remove-Variable -Name permissionReadback -Scope Script -ErrorAction SilentlyContinue
+            }
+        }
+    }
+
     It 'does not alter Actions when Pages restoration was not requested' {
         InModuleScope CopyGitHubRepo {
             Remove-Variable -Name CgrPagesWorkflowActivationGuardRequested -Scope Script -ErrorAction SilentlyContinue

@@ -87,16 +87,21 @@ function New-CgrGitHubRepository {
             Set-CgrRecoveryIntentStage -Intent $RecoveryIntent -Stage 'DisablePagesActions' -Outcome ResponseReceived -Repository $normalizedRepository -RepositoryId $createdId
         }
         $permissions = Get-CgrGitHubApi -Path $permissionsPath -HostName $HostName
-        $enabled = Get-CgrObjectProperty -InputObject $permissions -Name 'enabled'
-        if ($enabled) {
-            $message = "The GitHub Pages workflow activation guard could not be verified for '$normalizedRepository'. Migration cannot safely publish repository content."
+        # Preserve the JSON value's type, including singleton arrays.
+        $enabled = $null
+        if ($null -ne $permissions) {
+            $enabledProperty = $permissions.PSObject.Properties['enabled']
+            if ($null -ne $enabledProperty) { $enabled = $enabledProperty.Value }
+        }
+        if ($enabled -isnot [bool] -or $enabled) {
+            $message = "The GitHub Pages workflow activation guard could not be verified for '$normalizedRepository'. Expected Actions permissions to report Boolean enabled=false. Check repository and organization Actions permissions before retrying. Migration stopped before publication."
             $exception = [System.InvalidOperationException]::new((Protect-CgrDiagnosticText -Text $message))
             $errorRecord = [System.Management.Automation.ErrorRecord]::new(
                 $exception, 'PagesWorkflowActivationGuardVerificationFailed', [System.Management.Automation.ErrorCategory]::InvalidResult, $normalizedRepository
             )
             $PSCmdlet.ThrowTerminatingError($errorRecord)
         }
-        if ($RecoveryIntent -and $enabled -is [bool] -and -not $enabled) {
+        if ($RecoveryIntent) {
             Set-CgrRecoveryIntentStage -Intent $RecoveryIntent -Stage 'DisablePagesActions' -Outcome Verified -Repository $normalizedRepository -RepositoryId $createdId
         }
     }

@@ -47,6 +47,8 @@ Use `Snapshot -IncludeReleases` when you still want clean, newly created Git his
 
 Use `FullHistory` when ordinary Git history, branches, and tags must be preserved. Add `-IncludeReleases` when selected GitHub Release objects and their assets should also be recreated against the original preserved tags.
 
+Use `-AllowWorkflowActivation` when reviewed workflow files may activate. The switch authorizes a temporary repository-wide pause and eligible activation after verification. `-RestorePages` alone does not authorize workflow activation.
+
 Add `-RestorePages` in either content mode when supported GitHub-side Pages configuration should be restored from the reviewed plan. This is distinct from copying site files, `CNAME`, Jekyll configuration, or Pages workflow files as ordinary Git content.
 
 For an interactive guided experience, use [`Start-CopyGitHubRepositoryWizard`](Start-CopyGitHubRepositoryWizard.md). Pages operating guidance is in [GitHub Pages migration and recovery](../../user/github-pages-migration.md). The normative checkpoint topology/state rules are in the [Snapshot release-checkpoint contract](../../product/product-contract.md#snapshot-release-checkpoint-contract).
@@ -71,7 +73,7 @@ For an interactive guided experience, use [`Start-CopyGitHubRepositoryWizard`](S
 | `ExistingDestinationConfirmation` | `String` | Conditionally | — | Exact `DESTINATION=...;ARCHIVE=...;REPLACEMENT=...` text | Exact existing-destination replacement confirmation. |
 | `CommitMessage` | `String` | No | `Initial repository commit` | Non-empty text | Specifies the Snapshot commit message used by Snapshot publication. FullHistory preserves existing commits and does not rewrite them. |
 | `RestorePages` | `Switch` | No | `$false` | Switch | Opts into deterministic GitHub-side Pages restoration from immutable reviewed plan evidence after content verification. Source Pages evidence is revalidated immediately before mutation; unsupported/unrepresentable or stale state fails closed. External DNS, domain verification, certificate provisioning, and secrets are not migrated. |
-| `EnableActionsAfterMigration` | `Switch` | No | `$false` | Switch | Reserved in plans; mutating execution rejects general Actions activation because it is not implemented. Pages-specific activation control is part of the `-RestorePages` safety contract and does not make this switch implemented. |
+| `EnableActionsAfterMigration` | `Switch` | No | `$false` | Switch | Alias `-AllowWorkflowActivation`. Authorizes a temporary repository-wide Actions pause and eligible activation after independent verification. Previously disabled destinations remain disabled. |
 | `SkipSettings` | `Switch` | No | `$false` | Switch | Skips ordinary supported repository settings and repository-protection restoration. Requested release and Pages restoration still run. |
 | `PlanOnly` | `Switch` | No | `$false` | Switch | Returns a validated, non-mutating plan including immutable Git state, selected release/checkpoint inventory when requested, and immutable Pages evidence when `-RestorePages` is requested. |
 | `NonInteractive` | `Switch` | No | `$false` | Switch | Prevents prompts. Mutating non-interactive execution also requires `-Force`. |

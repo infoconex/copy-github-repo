@@ -1,3 +1,8 @@
+---
+title: "Source Quality Measurements | CopyGitHubRepo"
+description: "Measure PowerShell source structure reproducibly and record actual Pester test counts and existing coverage evidence by scope and commit."
+---
+
 # Source quality measurements
 
 The measurement tool records structural observations for a clean, exact Git commit. It does not establish defects, code quality scores, or coverage from source size.

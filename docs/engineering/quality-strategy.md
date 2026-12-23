@@ -198,3 +198,7 @@ Use [`maintainer-guide.md`](maintainer-guide.md) to choose focused tests and det
 ```
 
 GitHub Actions remains the authoritative cross-platform automated validation on Windows, Ubuntu, and macOS.
+
+## Source quality evidence
+
+The [source quality measurement guide](source-quality-measurements.md) describes reproducible structural reports and the existing categorized test and coverage evidence. These reports add no complexity or duplication thresholds.

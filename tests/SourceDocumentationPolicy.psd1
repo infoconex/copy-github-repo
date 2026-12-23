@@ -18,7 +18,10 @@
     )
 
     OperationalScripts = @(
+        'build/Get-CgrPesterRunEvidence.ps1'
+        'build/Get-CgrPowerShellSourceMeasurement.ps1'
         'build/Install-DevelopmentDependencies.ps1'
+        'build/Measure-SourceQuality.ps1'
         'build/Invoke-LiveScaleCharacterization.ps1'
         'build/Measure-ScaleCharacterization.ps1'
         'build/New-PowerShellGalleryPackage.ps1'

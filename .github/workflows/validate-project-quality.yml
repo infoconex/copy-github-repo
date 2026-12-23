@@ -134,6 +134,20 @@ jobs:
         shell: pwsh
         run: ./build/Test-Project.ps1 -CoverageOnly
 
+      - name: Measure source quality evidence
+        if: ${{ needs.scope.outputs.run-quality == 'true' }}
+        shell: pwsh
+        run: ./build/Measure-SourceQuality.ps1 -OutputPath TestResults/source-quality.json -TestResultsDirectory TestResults -EvidenceCommit $env:GITHUB_SHA -RequireCoverage
+
+      - name: Upload source quality evidence
+        if: ${{ needs.scope.outputs.run-quality == 'true' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: source-quality-${{ runner.os }}
+          path: TestResults/source-quality.json
+          if-no-files-found: error
+          retention-days: 90
+
       - name: Build and validate PowerShell Gallery package
         if: ${{ needs.scope.outputs.run-quality == 'true' }}
         shell: pwsh
@@ -201,6 +215,18 @@ jobs:
       - name: Contract tests
         shell: pwsh
         run: ./build/Test-Project.ps1 -Category Contract -SkipAnalysis
+
+      - name: Measure source quality evidence
+        shell: pwsh
+        run: ./build/Measure-SourceQuality.ps1 -OutputPath TestResults/source-quality.json -TestResultsDirectory TestResults -EvidenceCommit $env:GITHUB_SHA
+
+      - name: Upload source quality evidence
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: source-quality-${{ runner.os }}
+          path: TestResults/source-quality.json
+          if-no-files-found: error
+          retention-days: 90
 
       - name: Build and validate PowerShell Gallery package
         shell: pwsh

@@ -173,3 +173,9 @@ The E2E scripts create and delete real repositories and therefore require authen
 ## Custom installer helpers
 
 The `installer/` scripts are loaded by `install.ps1` and included beside it in the release archive. They validate paths and manifests, compare file inventories, record recovery state, and perform staged installation. Each helper contains one private function. See [Installation security](../security/installation-security.md) for recovery guidance.
+
+## Source quality measurements
+
+- `build/Get-CgrPesterRunEvidence.ps1` reads categorized Pester XML and rejects unknown test results.
+- `build/Get-CgrPowerShellSourceMeasurement.ps1` measures parser tokens, function extents and selected static call sites.
+- `build/Measure-SourceQuality.ps1` records scoped measurements for a clean commit and optionally associates existing test evidence. See [the measurement guide](source-quality-measurements.md) for definitions and limitations.

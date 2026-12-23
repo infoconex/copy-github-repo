@@ -70,6 +70,8 @@ Describe 'New-destination Snapshot orchestration' {
                 -HostName 'github.com'
 
             $result.Status | Should -Be 'SnapshotVerifiedSettingsSkipped'
+            $result.Outcome.Status | Should -Be $result.Status
+            ($result.Outcome.Stages | Where-Object Name -eq 'Content').Status | Should -Be 'Verified'
             $result.IsVerified | Should -BeTrue
             $result.SnapshotCommitSha | Should -Be 'destination-root'
             $result.SourceTreeSha | Should -Be 'source-tree'

@@ -96,7 +96,7 @@
         }
         'SCN-GHREL-PARTIAL-01' = @{
             Classification = 'Required'
-            AutomatedEvidence = @('tests/unit/FullHistoryReleaseOrchestration.Tests.ps1')
+            AutomatedEvidence = @('tests/unit/FullHistoryReleaseOrchestration.Tests.ps1', 'tests/contract/MigrationOutcome.Tests.ps1')
             LiveValidation = 'NotRequired'
             LiveEvidence = @()
         }
@@ -120,7 +120,7 @@
         }
         'SCN-DEST-PARTIAL-01' = @{
             Classification = 'Required'
-            AutomatedEvidence = @('tests/integration/ExistingDestinationReplacement.Tests.ps1', 'tests/integration/Recovery.Tests.ps1', 'tests/integration/RecoveryIntent.Tests.ps1')
+            AutomatedEvidence = @('tests/integration/ExistingDestinationReplacement.Tests.ps1', 'tests/integration/Recovery.Tests.ps1', 'tests/integration/RecoveryIntent.Tests.ps1', 'tests/contract/MigrationOutcome.Tests.ps1')
             LiveValidation = 'Required'
             LiveEvidence = @('tests/e2e/Invoke-RecoveryEndToEndTests.ps1')
             LiveEvidenceStatus = 'ScopedOptIn'
@@ -173,14 +173,14 @@
         }
         'SCN-PROT-EDGE-01' = @{
             Classification = 'Required'
-            AutomatedEvidence = @('tests/integration/Protection.Tests.ps1', 'tests/integration/ProtectionRestoreStatus.Tests.ps1')
+            AutomatedEvidence = @('tests/integration/Protection.Tests.ps1', 'tests/integration/ProtectionRestoreStatus.Tests.ps1', 'tests/contract/MigrationOutcome.Tests.ps1')
             LiveValidation = 'Constrained'
             LiveEvidence = @('tests/e2e/Invoke-RepositorySettingsEndToEndTests.ps1')
             LiveReason = 'Non-transferable policy behavior depends on GitHub plan and organization policy capabilities.'
         }
         'SCN-WIZ-HAPPY-01' = @{
             Classification = 'Required'
-            AutomatedEvidence = @('tests/integration/WizardMigrationIntegration.Tests.ps1', 'tests/integration/WizardOrchestration.Tests.ps1')
+            AutomatedEvidence = @('tests/integration/WizardMigrationIntegration.Tests.ps1', 'tests/integration/WizardOrchestration.Tests.ps1', 'tests/contract/MigrationOutcome.Tests.ps1')
             LiveValidation = 'NotRequired'
             LiveEvidence = @()
         }

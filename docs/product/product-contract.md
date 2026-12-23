@@ -267,6 +267,12 @@ This evidence does not add marker files, provenance tags, notes, or source-histo
 
 Post-mutation terminating failures write durable recovery evidence when possible. Recovery records the failure stage, completed steps, known original/archive/replacement identities, and available planned-versus-copied content/release evidence. Snapshot release recovery can identify created checkpoint commits and recreated release tags in addition to restored releases/assets. Pages recovery can identify partial configuration or domain-handoff state. Recovery does not automatically delete repositories, commits, tags, releases, Pages state, rename repositories back, or rebind a custom domain when current ownership is uncertain.
 
+## Migration outcome
+
+The execution result retains `IsVerified` for content and requested release verification. The additive `Outcome` object classifies content, releases, supported settings, Pages, protection, workflow activation and replacement identity separately. Each stage reports its status and the underlying reported status. A requested failure, unknown result, partial restoration or unsupported protection prevents an unqualified completion. An explicit settings skip is recorded as `SkippedByRequest`.
+
+`Outcome.IsComplete` describes the requested operations. Pages DNS and certificate readiness remain separate external evidence. A successful GitHub configuration readback does not establish external readiness. A pending requested HTTPS enforcement is reported as pending. JSON includes the outcome and Markdown and the wizard display the same classification.
+
 ## Verification
 
 Plain Snapshot verification proves that the destination tree matches the approved Snapshot tree and that the destination branch contains exactly one root commit.

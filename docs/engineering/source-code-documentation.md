@@ -62,6 +62,7 @@ Do not add author, creation-date, last-modified, or change-history headers. Git 
 | `Get-CgrGitHubAuthenticationStatus` | Reports GitHub CLI authentication readiness without mutating account state. |
 | `Get-CgrGitHubPagesPlanEvidence` | Captures immutable reviewed GitHub-side Pages configuration, representability, external readiness, and drift-driving evidence for opt-in planning without mutating Pages or querying external DNS. |
 | `Get-CgrGitHubReleaseSelection` | Enumerates GitHub Releases, applies the public release-filter policy, resolves selected tag commit identities, captures asset evidence and the source Latest designation, and returns the exact release inventory bound into a FullHistory plan or standalone verification. |
+| `Get-CgrMigrationOutcome` | Classifies content, requested configuration and external readiness from execution evidence. |
 | `Get-CgrObjectProperty` | Safely reads optional properties from heterogeneous GitHub/module result objects. |
 | `Get-CgrPrerequisiteStatus` | Aggregates Git, GitHub CLI, and authentication prerequisites for public workflows. |
 | `Get-CgrRepository` | Retrieves repository state and normalizes it through the repository contract. |

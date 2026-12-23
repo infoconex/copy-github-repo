@@ -122,6 +122,8 @@ Describe 'Same-name FullHistory replacement' {
             $result = Invoke-CgrSameNameFullHistoryReplacement -Plan $PlanFixture -SourceRepository $SourceFixture
 
             $result.Status | Should -Be 'SameNameFullHistoryVerifiedSettingsSkipped'
+            $result.Outcome.Status | Should -Be $result.Status
+            ($result.Outcome.Stages | Where-Object Name -eq 'Content').Status | Should -Be 'Verified'
             $result.SourceRepositoryId | Should -Be 101
             $result.ArchiveRepository | Should -Be 'infoconex/source-archive'
             $result.ArchiveRepositoryId | Should -Be 101

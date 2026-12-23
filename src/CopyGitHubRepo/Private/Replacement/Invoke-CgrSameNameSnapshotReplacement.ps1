@@ -207,7 +207,8 @@ function Invoke-CgrSameNameSnapshotReplacement {
         $executionResult = [pscustomobject] @{
             PSTypeName = 'CopyGitHubRepo.MigrationExecutionResult'
             SchemaVersion = 1
-            Status = if (-not $workflowActivation.IsSuccessful) { 'WorkflowActivationPending' } elseif (-not $verification.IsSuccessful) { 'SnapshotVerificationFailed' } elseif (-not $releaseSuccessful) { 'ReleaseRestoreFailed' } elseif ($Plan.SkipSettings) { 'SameNameSnapshotVerifiedSettingsSkipped' } elseif ($settings.IsSuccessful -and $protection.IsSuccessful) { 'SameNameReplacementCompleted' } elseif (-not $settings.IsSuccessful) { 'SettingsRestoreFailed' } else { 'ProtectionRestoreFailed' }
+            Status = ''
+            Outcome = $null
             SourceRepository = $Plan.SourceRepository
             ApprovedSourceState = $sourceState
             ActualCopiedSourceState = [pscustomobject] @{ CommitSha = Get-CgrObjectProperty -InputObject $snapshot -Name 'SourceCommitSha'; TreeSha = Get-CgrObjectProperty -InputObject $snapshot -Name 'TreeSha' }
@@ -238,6 +239,7 @@ function Invoke-CgrSameNameSnapshotReplacement {
             IsVerified = $verification.IsSuccessful -and $releaseSuccessful
             Verification = $verification
             Releases = $releases
+            Pages = (Get-CgrObjectProperty -InputObject $configuration -Name 'Pages')
             Settings = $settings
             Protection = $protection
             Plan = $Plan
@@ -247,6 +249,9 @@ function Invoke-CgrSameNameSnapshotReplacement {
             SettingsRestored = $configuration.SettingsRestored
             ProtectionRestored = $configuration.ProtectionRestored
         }
+
+        $executionResult.Outcome = Get-CgrMigrationOutcome -Result $executionResult
+        $executionResult.Status = $executionResult.Outcome.Status
 
         if ($ReportPath) { $failureStage = 'WriteCompletionReport'; Write-CgrMigrationExecutionReport -Result $executionResult -Path $ReportPath | Out-Null }
         if ($RecoveryIntent) {

@@ -23,6 +23,18 @@ function Format-CgrMigrationExecutionResult {
         $lines.Add("| Snapshot commit | $($Result.SnapshotCommitSha) |")
         $lines.Add("| Verified | $($Result.IsVerified) |")
         $lines.Add("| Settings restored | $($Result.SettingsRestored) |")
+
+        $outcome = Get-CgrObjectProperty -InputObject $Result -Name 'Outcome'
+        if ($outcome) {
+            $lines.Add('')
+            $lines.Add('## Migration Outcome')
+            $lines.Add('')
+            $lines.Add('| Stage | Status |')
+            $lines.Add('| --- | --- |')
+            foreach ($stage in @($outcome.Stages)) { $lines.Add("| $($stage.Name) | $($stage.Status) |") }
+            $lines.Add('')
+            $lines.Add("External readiness: $($outcome.ExternalReadiness.Status)")
+        }
         if ($null -ne $Result.PSObject.Properties['ProtectionRestored']) {
             $lines.Add("| Protection restoration successful | $($Result.ProtectionRestored) |")
         }

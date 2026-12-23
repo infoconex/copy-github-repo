@@ -51,6 +51,17 @@ report, then inspect the current GitHub identities and state before deciding
 on any manual action. The tool performs no automatic deletion, rollback, or
 replay. If the initial intent cannot be written, mutation is stopped.
 
+## Publication evidence
+
+`DestinationEvidence` separates approved expectations from independently observed
+destination commits and trees. Snapshot commit identities are generated during
+copying. FullHistory retains the approved ref identities. A missing readback
+leaves the observed fields empty. A mismatch retains both values and reports
+`Mismatch`. `Verified` requires matching observed commit and tree evidence and
+a successful verifier result. The legacy `DestinationTreeSha` field contains
+only the observed tree. The root commit field identifies the generated Snapshot
+root and does not establish independent verification.
+
 ## Mutation and recovery state model
 
 The shared model includes optional release and Pages stages:

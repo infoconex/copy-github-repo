@@ -87,7 +87,7 @@ Describe 'Same-name replacement execution safety' {
                 $null -ne $ApprovedSourceState
             }
             Mock Get-CgrRepository { $DestinationRepositoryFixture }
-            Mock Invoke-CgrRepositorySnapshotVerification { [pscustomobject] @{ IsSuccessful = $true; DestinationTree = 'matching-tree' } } -ParameterFilter {
+            Mock Invoke-CgrRepositorySnapshotVerification { [pscustomobject] @{ IsSuccessful = $true; DestinationTree = 'matching-tree'; DestinationCommit = '0123456789abcdef0123456789abcdef01234567' } } -ParameterFilter {
                 $SourceRepository.FullName -eq 'infoconex/source-archive' -and
                 $DestinationRepository.FullName -eq 'infoconex/source' -and
                 $null -ne $ApprovedSourceState
@@ -109,6 +109,7 @@ Describe 'Same-name replacement execution safety' {
             $result.SourceTreeSha | Should -Be 'matching-tree'
             $result.ApprovedSourceState | Should -Be $PlanFixture.SourceState
             $result.ActualCopiedSourceState.TreeSha | Should -Be 'matching-tree'
+            $result.Provenance.DestinationEvidence.ObservationStatus | Should -Be 'Verified'
             $result.IsVerified | Should -BeTrue
             @($result.CompletedSteps).Count | Should -Be 8
             @($result.CompletedSteps)[0].Name | Should -Be 'PreserveSourceAsArchive'

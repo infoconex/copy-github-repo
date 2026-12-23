@@ -58,6 +58,7 @@ Describe 'New-destination Snapshot orchestration' {
                     IsSuccessful = $true
                     SourceTree = 'source-tree'
                     DestinationTree = 'source-tree'
+                    DestinationCommit = 'destination-root'
                 }
             }
 

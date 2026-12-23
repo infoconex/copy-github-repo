@@ -82,6 +82,8 @@ function Invoke-CgrApprovedFullHistoryVerification {
             DestinationRepository = $DestinationRepository.FullName
             BranchName = $expectedDefaultBranch
             SourceRefCount = $expectedRefs.Count
+            DestinationRefs = $actualRefs
+            DestinationBranchTrees = $actualBranchTrees
             DestinationRefCount = $actualRefs.Count
             SourceReachableCommitCount = $expectedCommitCount
             DestinationReachableCommitCount = $actualCommitCount

@@ -23,7 +23,7 @@ Describe 'Snapshot publication provenance' {
                 [pscustomobject] @{ SourceCommitSha = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'; BranchName = 'main'; CommitSha = 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb'; TreeSha = 'cccccccccccccccccccccccccccccccccccccccc'; Verified = $true }
             }
             Mock Get-CgrRepository { $destination }
-            Mock Invoke-CgrRepositorySnapshotVerification { [pscustomobject] @{ IsSuccessful = $true; Checks = @() } }
+            Mock Invoke-CgrRepositorySnapshotVerification { [pscustomobject] @{ IsSuccessful = $true; DestinationTree = 'cccccccccccccccccccccccccccccccccccccccc'; DestinationCommit = 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb'; Checks = @() } }
             Mock Set-CgrGitHubRepositorySetting { [pscustomobject] @{ Restored = @(); Skipped = @(); Unsupported = @(); IsSuccessful = $true } }
             Mock Set-CgrRepositoryProtectionConfiguration { [pscustomobject] @{ Restored = @(); Skipped = @(); IsSuccessful = $true; IsComplete = $true } }
 
@@ -41,6 +41,35 @@ Describe 'Snapshot publication provenance' {
             $result.Provenance.VerificationSuccessful | Should -BeTrue
             [DateTimeOffset]::Parse($result.Provenance.RecordedAtUtc).Offset | Should -Be ([TimeSpan]::Zero)
             $result.ProtectionRestored | Should -BeTrue
+        }
+    }
+
+    It 'keeps a missing or mismatched destination readback separate from the approved tree' {
+        InModuleScope CopyGitHubRepo {
+            $plan = [pscustomobject] @{
+                SourceRepository = 'acme/source'; DestinationRepository = 'acme/destination'
+                SourceVisibility = 'private'; DestinationVisibility = 'private'; SourceDefaultBranch = 'main'
+                CommitMessage = 'Snapshot'; SkipSettings = $true
+                SourceState = [pscustomobject] @{ RepositoryId = 1L; CommitSha = 'approved-commit'; TreeSha = 'approved-tree' }
+            }
+            $source = [pscustomobject] @{ FullName = 'acme/source'; Id = 1L }
+            $destination = [pscustomobject] @{ FullName = 'acme/destination'; Id = 2L; HtmlUrl = 'https://github.com/acme/destination' }
+            Mock Copy-CgrRepositorySnapshot { [pscustomobject] @{ SourceCommitSha = 'approved-commit'; TreeSha = 'approved-tree'; CommitSha = 'generated-commit'; Verified = $true } }
+            Mock Get-CgrRepository { $destination }
+            Mock Invoke-CgrRepositorySnapshotVerification { [pscustomobject] @{ IsSuccessful = $false } }
+            $result = Invoke-CgrNewDestinationSnapshot -Plan $plan -SourceRepository $source -DestinationRepository $destination
+            $result.Provenance.DestinationTreeSha | Should -BeNullOrEmpty
+            $result.Provenance.DestinationEvidence.ExpectedDestinationTreeSha | Should -Be 'approved-tree'
+            $result.Provenance.DestinationEvidence.ObservationStatus | Should -Be 'Unavailable'
+
+            Mock Invoke-CgrRepositorySnapshotVerification {
+                [pscustomobject] @{ IsSuccessful = $false; DestinationTree = 'different-tree'; DestinationCommit = 'different-commit' }
+            }
+            $result = Invoke-CgrNewDestinationSnapshot -Plan $plan -SourceRepository $source -DestinationRepository $destination
+            $result.Provenance.DestinationTreeSha | Should -Be 'different-tree'
+            $result.Provenance.DestinationEvidence.ExpectedDestinationTreeSha | Should -Be 'approved-tree'
+            $result.Provenance.DestinationEvidence.ObservedDestinationCommitSha | Should -Be 'different-commit'
+            $result.Provenance.DestinationEvidence.ObservationStatus | Should -Be 'Mismatch'
         }
     }
 

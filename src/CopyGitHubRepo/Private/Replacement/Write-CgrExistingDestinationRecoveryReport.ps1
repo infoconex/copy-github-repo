@@ -28,6 +28,8 @@ function Write-CgrExistingDestinationRecoveryReport {
         [AllowNull()]
         [psobject] $SnapshotResult,
 
+        [AllowNull()] [psobject] $ChildResult,
+
         [string] $PreferredReportPath,
         [AllowNull()] [psobject] $RecoveryIntent
     )
@@ -154,18 +156,12 @@ function Write-CgrExistingDestinationRecoveryReport {
         Get-CgrObjectProperty -InputObject $SnapshotResult -Name 'Provenance'
     }
     else { $null }
-    $snapshotVerification = if ($Plan.ContentMode -eq 'Snapshot') {
-        Get-CgrObjectProperty -InputObject $SnapshotResult -Name 'Verification'
-    }
-    else { $null }
-    $verificationSuccessful = Get-CgrObjectProperty -InputObject $snapshotVerification -Name 'IsSuccessful'
-    if ($null -eq $verificationSuccessful) {
-        $verificationSuccessful = Get-CgrObjectProperty -InputObject $snapshotEvidence -Name 'VerificationSuccessful'
-    }
-    $destinationTree = Get-CgrObjectProperty -InputObject $snapshotVerification -Name 'DestinationTree'
-    if ($null -eq $destinationTree) {
-        $destinationTree = Get-CgrObjectProperty -InputObject $snapshotVerification -Name 'DestinationHeadTreeSha'
-    }
+    $child = if ($null -ne $ChildResult) { $ChildResult } else { $SnapshotResult }
+    $childVerification = Get-CgrObjectProperty -InputObject $child -Name 'Verification'
+    $childCopy = if ($child) { [pscustomobject] @{ CommitSha = Get-CgrObjectProperty -InputObject $child -Name 'SnapshotCommitSha' } } else { $null }
+    $destinationEvidence = Get-CgrDestinationProvenance -ContentMode $Plan.ContentMode -SourceState $sourceState -Verification $childVerification -SnapshotCopyResult $childCopy -DefaultBranch (Get-CgrObjectProperty -InputObject $Plan -Name 'SourceDefaultBranch')
+    $verificationSuccessful = $destinationEvidence.VerificationSuccessful
+    $destinationTree = $destinationEvidence.ObservedDestinationTreeSha
     $sourceDefaultBranch = Get-CgrObjectProperty -InputObject $Plan -Name 'SourceDefaultBranch'
     if ([string]::IsNullOrWhiteSpace([string] $sourceDefaultBranch)) {
         $sourceDefaultBranch = Get-CgrObjectProperty -InputObject $sourceState -Name 'DefaultBranch'
@@ -187,8 +183,9 @@ function Write-CgrExistingDestinationRecoveryReport {
             DestinationRepositoryNodeId = $replacementRepositoryNodeId
             DestinationRootCommitSha = Get-CgrObjectProperty -InputObject $snapshotEvidence -Name 'DestinationRootCommitSha'
             DestinationTreeSha = $destinationTree
+            DestinationEvidence = $destinationEvidence
             VerificationSuccessful = $verificationSuccessful
-            ActualEvidenceAvailable = $null -ne $snapshotEvidence -or $null -ne $snapshotVerification
+            ActualEvidenceAvailable = $null -ne $snapshotEvidence -or $null -ne $childVerification
             EvidenceLimitation = if ($null -eq $SnapshotResult) {
                 'The child Snapshot migration did not return a result. Content may be partial; copied and verified destination state are unknown.'
             }
@@ -207,7 +204,14 @@ function Write-CgrExistingDestinationRecoveryReport {
             else { $null }
         }
     }
-    else { $null }
+    else {
+        [pscustomobject] @{
+            ContentMode = $Plan.ContentMode
+            PlannedSourceState = $sourceState
+            DestinationEvidence = $destinationEvidence
+            VerificationSuccessful = $verificationSuccessful
+        }
+    }
 
     $intentEvidence = if ($RecoveryIntent) {
         [pscustomobject] @{

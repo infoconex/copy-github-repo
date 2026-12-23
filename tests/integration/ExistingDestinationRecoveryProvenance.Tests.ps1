@@ -42,6 +42,7 @@ InModuleScope CopyGitHubRepo {
         It 'writes the approved and actually verified Snapshot provenance after completion-report I/O failure' {
             Mock Invoke-CgrNewDestinationSnapshot {
                 [pscustomobject] @{
+                    SnapshotCommitSha = 'destination-head'
                     Status = 'SnapshotVerifiedSettingsSkipped'
                     IsVerified = $true
                     Provenance = [pscustomobject] @{
@@ -53,7 +54,8 @@ InModuleScope CopyGitHubRepo {
                     }
                     Verification = [pscustomobject] @{
                         IsSuccessful = $true
-                        DestinationTree = 'verified-destination-tree'
+                        DestinationTree = 'approved-source-tree'
+                        DestinationCommit = 'destination-head'
                     }
                     CompletedSteps = @(
                         [pscustomobject] @{ Order = 1; Name = 'CreateDestinationRepository'; MutatedGitHub = $true; Verified = $true }
@@ -97,7 +99,7 @@ InModuleScope CopyGitHubRepo {
             $r.Provenance.CopiedSourceCommitSha | Should -Be 'copied-source-commit'
             $r.Provenance.CopiedSourceTreeSha | Should -Be 'copied-source-tree'
             $r.Provenance.DestinationRootCommitSha | Should -Be 'destination-root'
-            $r.Provenance.DestinationTreeSha | Should -Be 'verified-destination-tree'
+            $r.Provenance.DestinationTreeSha | Should -Be 'approved-source-tree'
             $r.Provenance.VerificationSuccessful | Should -BeTrue
             $r.Provenance.ActualEvidenceAvailable | Should -BeTrue
             $r.Provenance.EvidenceLimitation | Should -BeNullOrEmpty

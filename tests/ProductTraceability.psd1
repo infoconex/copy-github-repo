@@ -30,7 +30,7 @@
         }
         'SCN-SNAP-VERIFY-01' = @{
             Classification = 'Required'
-            AutomatedEvidence = @('tests/integration/NewDestinationSnapshot.Tests.ps1', 'tests/integration/RiskFailurePaths.Tests.ps1')
+            AutomatedEvidence = @('tests/integration/NewDestinationSnapshot.Tests.ps1', 'tests/integration/RiskFailurePaths.Tests.ps1', 'tests/integration/DestinationProvenance.Tests.ps1')
             LiveValidation = 'Required'
             LiveEvidence = @('tests/e2e/Invoke-SnapshotEndToEndTests.ps1')
         }
@@ -72,7 +72,7 @@
         }
         'SCN-HIST-VERIFY-01' = @{
             Classification = 'Required'
-            AutomatedEvidence = @('tests/integration/FullHistory.Tests.ps1', 'tests/integration/FullHistoryNegativeVerification.Tests.ps1')
+            AutomatedEvidence = @('tests/integration/FullHistory.Tests.ps1', 'tests/integration/FullHistoryNegativeVerification.Tests.ps1', 'tests/integration/ApprovedFullHistoryVerification.Tests.ps1', 'tests/integration/DestinationProvenance.Tests.ps1')
             LiveValidation = 'Required'
             LiveEvidence = @('tests/e2e/Invoke-FullHistoryEndToEndTests.ps1')
         }
@@ -228,7 +228,7 @@
         }
         'SCN-RECOVER-RECOVERY-01' = @{
             Classification = 'Required'
-            AutomatedEvidence = @('tests/integration/Recovery.Tests.ps1', 'tests/integration/RecoveryDiagnosticRedaction.Tests.ps1', 'tests/integration/RecoveryIntent.Tests.ps1', 'tests/integration/PagesGuardRecovery.Tests.ps1', 'tests/unit/GitHubPagesActivationGuard.Tests.ps1', 'tests/integration/ReplacementExecutionEvidence.Tests.ps1', 'tests/unit/FullHistoryReleaseOrchestration.Tests.ps1')
+            AutomatedEvidence = @('tests/integration/Recovery.Tests.ps1', 'tests/integration/RecoveryDiagnosticRedaction.Tests.ps1', 'tests/integration/RecoveryIntent.Tests.ps1', 'tests/integration/PagesGuardRecovery.Tests.ps1', 'tests/integration/DestinationProvenance.Tests.ps1', 'tests/unit/GitHubPagesActivationGuard.Tests.ps1', 'tests/integration/ReplacementExecutionEvidence.Tests.ps1', 'tests/unit/FullHistoryReleaseOrchestration.Tests.ps1')
             LiveValidation = 'Required'
             LiveEvidence = @()
             LiveEvidenceStatus = 'PendingSafeFixture'

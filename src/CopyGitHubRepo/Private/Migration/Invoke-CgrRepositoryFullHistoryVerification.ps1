@@ -187,6 +187,8 @@ function Invoke-CgrRepositoryFullHistoryVerification {
             DestinationRepository = $DestinationRepository.FullName
             BranchName = $SourceRepository.DefaultBranch
             SourceRefCount = $sourceRefs.Count
+            DestinationRefs = $destinationRefs
+            DestinationBranchTrees = @($destinationBranchTrees.ToArray() | Sort-Object)
             DestinationRefCount = $destinationRefs.Count
             SourceReachableCommitCount = $sourceCommitCount
             DestinationReachableCommitCount = $destinationCommitCount

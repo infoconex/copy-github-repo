@@ -1,23 +1,44 @@
 function Invoke-CgrNativeCommand {
+    <#
+    .SYNOPSIS
+    Runs a native command with a finite deadline and cancellation.
+    .DESCRIPTION
+    Captures both streams and attempts process-tree cleanup on interruption.
+    A remote mutation may have succeeded when interruption is reported.
+    #>
     [CmdletBinding()]
     param(
-        [Parameter(Mandatory)]
-        [ValidateNotNullOrEmpty()]
-        [string] $FilePath,
-
+        [Parameter(Mandatory)] [ValidateNotNullOrEmpty()] [string] $FilePath,
         [string[]] $ArgumentList = @(),
-
         [string[]] $PrefixArgumentList = @(),
-
         [hashtable] $Environment = @{},
-
-        [ValidateScript({
-                $_ -eq [System.Threading.Timeout]::InfiniteTimeSpan -or $_ -gt [TimeSpan]::Zero
-            })]
-        [TimeSpan] $Timeout = [System.Threading.Timeout]::InfiniteTimeSpan,
-
-        [System.Threading.CancellationToken] $CancellationToken = [System.Threading.CancellationToken]::None
+        [ValidateSet('GitHubReadAttempt', 'GitHubRead', 'GitHubMutation', 'GitControl', 'GitTransfer', 'AssetTransfer', 'LocalVerification')]
+        [string] $Operation = 'GitControl',
+        [ValidateScript({ $_ -gt [TimeSpan]::Zero -and $_.TotalMilliseconds -le ([uint32]::MaxValue - 1) })]
+        [TimeSpan] $Timeout,
+        [System.Threading.CancellationToken] $CancellationToken = [System.Threading.CancellationToken]::None,
+        [AllowNull()] [psobject] $OperationContext,
+        [AllowNull()] [Nullable[long]] $SizeBytes,
+        [switch] $RemoteMutation
     )
+
+    if ($null -eq $OperationContext) { $OperationContext = Get-CgrCurrentOperationContext }
+    if (-not $PSBoundParameters.ContainsKey('Timeout')) {
+        $deadlineParameters = @{ Operation = $Operation; Context = $OperationContext }
+        if ($PSBoundParameters.ContainsKey('SizeBytes')) { $deadlineParameters.SizeBytes = $SizeBytes }
+        $Timeout = Get-CgrOperationDeadline @deadlineParameters
+    }
+    if (-not $PSBoundParameters.ContainsKey('CancellationToken')) {
+        $CancellationToken = $OperationContext.CancellationToken
+    }
+    if ($CancellationToken.IsCancellationRequested) {
+        $exception = [System.OperationCanceledException]::new("Native command '$FilePath' was cancelled before start.", $CancellationToken)
+        $errorRecord = [System.Management.Automation.ErrorRecord]::new(
+            $exception, 'NativeCommandCancelled', [System.Management.Automation.ErrorCategory]::OperationStopped,
+            (Protect-CgrDiagnosticText -Text $FilePath)
+        )
+        $PSCmdlet.ThrowTerminatingError($errorRecord)
+    }
 
     $effectiveArgumentList = @($PrefixArgumentList) + @($ArgumentList)
     $startInfo = [System.Diagnostics.ProcessStartInfo]::new()
@@ -25,39 +46,25 @@ function Invoke-CgrNativeCommand {
     $startInfo.UseShellExecute = $false
     $startInfo.RedirectStandardOutput = $true
     $startInfo.RedirectStandardError = $true
-
-    foreach ($argument in $effectiveArgumentList) {
-        [void] $startInfo.ArgumentList.Add($argument)
-    }
-
+    foreach ($argument in $effectiveArgumentList) { [void] $startInfo.ArgumentList.Add($argument) }
     foreach ($name in $Environment.Keys) {
-        if ($null -eq $Environment[$name]) {
-            [void] $startInfo.Environment.Remove($name)
-            continue
-        }
-
-        $startInfo.Environment[$name] = [string] $Environment[$name]
+        if ($null -eq $Environment[$name]) { [void] $startInfo.Environment.Remove($name) }
+        else { $startInfo.Environment[$name] = [string] $Environment[$name] }
     }
 
     $process = [System.Diagnostics.Process]::new()
     $process.StartInfo = $startInfo
-    $timeoutCancellationSource = $null
-    $linkedCancellationSource = $null
-
+    $timeoutSource = [System.Threading.CancellationTokenSource]::new($Timeout)
+    $linkedSource = $null
     try {
         try {
-            if (-not $process.Start()) {
-                throw "Failed to start native command '$FilePath'."
-            }
+            if (-not $process.Start()) { throw "Failed to start native command '$FilePath'." }
         }
         catch {
             $diagnostic = Protect-CgrDiagnosticText -Exception $_.Exception
-            $message = "Failed to start native command '$FilePath'. $diagnostic"
-            $exception = [System.InvalidOperationException]::new((Protect-CgrDiagnosticText -Text $message))
+            $exception = [System.InvalidOperationException]::new((Protect-CgrDiagnosticText -Text "Failed to start native command '$FilePath'. $diagnostic"))
             $errorRecord = [System.Management.Automation.ErrorRecord]::new(
-                $exception,
-                'NativeCommandStartFailed',
-                [System.Management.Automation.ErrorCategory]::ResourceUnavailable,
+                $exception, 'NativeCommandStartFailed', [System.Management.Automation.ErrorCategory]::ResourceUnavailable,
                 (Protect-CgrDiagnosticText -Text $FilePath)
             )
             $PSCmdlet.ThrowTerminatingError($errorRecord)
@@ -67,53 +74,35 @@ function Invoke-CgrNativeCommand {
         $standardErrorTask = $process.StandardError.ReadToEndAsync()
         $terminationKind = $null
         $cleanupDiagnostic = $null
-
+        $effectiveToken = $timeoutSource.Token
+        if ($CancellationToken.CanBeCanceled) {
+            $linkedSource = [System.Threading.CancellationTokenSource]::CreateLinkedTokenSource($CancellationToken, $timeoutSource.Token)
+            $effectiveToken = $linkedSource.Token
+        }
         try {
-            $hasFiniteTimeout = $Timeout -ne [System.Threading.Timeout]::InfiniteTimeSpan
-            if (-not $hasFiniteTimeout -and -not $CancellationToken.CanBeCanceled) {
-                $process.WaitForExit()
-            }
-            else {
-                $effectiveCancellationToken = $CancellationToken
-
-                if ($hasFiniteTimeout) {
-                    $timeoutCancellationSource = [System.Threading.CancellationTokenSource]::new($Timeout)
-                    if ($CancellationToken.CanBeCanceled) {
-                        $linkedCancellationSource = [System.Threading.CancellationTokenSource]::CreateLinkedTokenSource(
-                            $CancellationToken,
-                            $timeoutCancellationSource.Token
-                        )
-                        $effectiveCancellationToken = $linkedCancellationSource.Token
-                    }
-                    else {
-                        $effectiveCancellationToken = $timeoutCancellationSource.Token
-                    }
-                }
-
-                $process.WaitForExitAsync($effectiveCancellationToken).GetAwaiter().GetResult()
-            }
+            $null = $process.WaitForExitAsync($effectiveToken).GetAwaiter().GetResult()
+            $streams = [System.Threading.Tasks.Task]::WhenAll([System.Threading.Tasks.Task[]] @($standardOutputTask, $standardErrorTask))
+            $null = $streams.WaitAsync($effectiveToken).GetAwaiter().GetResult()
         }
         catch [System.OperationCanceledException] {
-            if ($CancellationToken.IsCancellationRequested) {
-                $terminationKind = 'Cancelled'
-            }
-            else {
-                $terminationKind = 'TimedOut'
-            }
-
+            $terminationKind = if ($CancellationToken.IsCancellationRequested) { 'Cancelled' } else { 'TimedOut' }
             try {
                 if (-not $process.HasExited) {
                     $process.Kill($true)
-                    $process.WaitForExit()
+                    if (-not $process.WaitForExit(2000)) { $cleanupDiagnostic = 'Process exit was not confirmed.' }
+                }
+                $streams = [System.Threading.Tasks.Task]::WhenAll([System.Threading.Tasks.Task[]] @($standardOutputTask, $standardErrorTask))
+                if (-not $streams.Wait(2000)) {
+                    $cleanupDiagnostic = 'Stream closure was not confirmed after process cleanup.'
+                    $process.StandardOutput.Dispose()
+                    $process.StandardError.Dispose()
                 }
             }
-            catch {
-                $cleanupDiagnostic = $_.Exception.Message
-            }
+            catch { $cleanupDiagnostic = $_.Exception.Message }
         }
 
-        $standardOutputText = $standardOutputTask.GetAwaiter().GetResult()
-        $standardErrorText = $standardErrorTask.GetAwaiter().GetResult()
+        $standardOutputText = if ($standardOutputTask.IsCompletedSuccessfully) { $standardOutputTask.GetAwaiter().GetResult() } else { '' }
+        $standardErrorText = if ($standardErrorTask.IsCompletedSuccessfully) { $standardErrorTask.GetAwaiter().GetResult() } else { '' }
         $standardOutput = [System.Collections.Generic.List[string]]::new()
         $standardError = [System.Collections.Generic.List[string]]::new()
 
@@ -144,16 +133,19 @@ function Invoke-CgrNativeCommand {
             if ($terminationKind -eq 'Cancelled') {
                 $message = "Native command '$FilePath' was cancelled."
                 $errorId = 'NativeCommandCancelled'
+                $errorCategory = [System.Management.Automation.ErrorCategory]::OperationStopped
             }
             else {
                 $message = "Native command '$FilePath' timed out after $($Timeout.TotalSeconds) second(s)."
                 $errorId = 'NativeCommandTimedOut'
+                $errorCategory = [System.Management.Automation.ErrorCategory]::OperationTimeout
             }
 
             $exception = [System.OperationCanceledException]::new((Protect-CgrDiagnosticText -Text $message))
             $exception.Data['FilePath'] = Protect-CgrDiagnosticText -Text $FilePath
             $exception.Data['StandardOutput'] = @($standardOutputLines | ForEach-Object { Protect-CgrDiagnosticText -Text $_ })
             $exception.Data['StandardError'] = @($standardErrorLines | ForEach-Object { Protect-CgrDiagnosticText -Text $_ })
+            if ($RemoteMutation) { $exception.Data['RemoteOutcome'] = 'Unknown' }
             if ($terminationKind -eq 'TimedOut') {
                 $exception.Data['Timeout'] = $Timeout
             }
@@ -164,7 +156,7 @@ function Invoke-CgrNativeCommand {
             $errorRecord = [System.Management.Automation.ErrorRecord]::new(
                 $exception,
                 $errorId,
-                [System.Management.Automation.ErrorCategory]::OperationTimeout,
+                $errorCategory,
                 (Protect-CgrDiagnosticText -Text $FilePath)
             )
             $PSCmdlet.ThrowTerminatingError($errorRecord)
@@ -182,12 +174,8 @@ function Invoke-CgrNativeCommand {
         }
     }
     finally {
-        if ($null -ne $linkedCancellationSource) {
-            $linkedCancellationSource.Dispose()
-        }
-        if ($null -ne $timeoutCancellationSource) {
-            $timeoutCancellationSource.Dispose()
-        }
+        if ($null -ne $linkedSource) { $linkedSource.Dispose() }
+        $timeoutSource.Dispose()
         $process.Dispose()
     }
 }

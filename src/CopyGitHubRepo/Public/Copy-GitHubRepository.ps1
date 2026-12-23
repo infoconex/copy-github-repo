@@ -141,6 +141,15 @@ function Copy-GitHubRepository {
     suppresses routine confirmation prompts. Force does not bypass exact archive
     and replacement confirmation.
 
+    .PARAMETER OperationTimeouts
+    Overrides finite TimeSpan deadlines by operation name. Supported names are
+    GitHubReadAttempt, GitHubRead, GitHubMutation, GitControl, GitTransfer,
+    AssetTransfer and LocalVerification.
+
+    .PARAMETER CancellationToken
+    Cancels ongoing operations and prevents subsequent attempts. A mutation may
+    have succeeded remotely when cancellation is reported.
+
     .EXAMPLE
     Copy-GitHubRepository -SourceRepository infoconex/source -DestinationRepository infoconex/destination -PlanOnly
 
@@ -235,11 +244,18 @@ function Copy-GitHubRepository {
 
         [string] $ReportPath,
 
+        [hashtable] $OperationTimeouts = @{},
+
+        [System.Threading.CancellationToken] $CancellationToken = [System.Threading.CancellationToken]::None,
+
         [ValidateNotNullOrEmpty()]
         [string] $HostName = 'github.com',
 
         [switch] $Force
     )
+
+    $CgrOperationContext = New-CgrOperationContext -OperationTimeouts $OperationTimeouts -CancellationToken $CancellationToken
+    $CgrOperationContext.CancellationToken.ThrowIfCancellationRequested()
 
     Assert-CgrSupportedHostName -HostName $HostName
 
@@ -301,6 +317,9 @@ function Copy-GitHubRepository {
     }
 
     $plan = New-CgrMigrationPlan @planParameters
+    $approvedState = Get-CgrObjectProperty -InputObject $plan -Name 'SourceState'
+    $workspaceBytes = Get-CgrObjectProperty -InputObject $approvedState -Name 'PlanningWorkspaceBytes'
+    if ($null -ne $workspaceBytes -and [long] $workspaceBytes -gt 0) { $CgrOperationContext.ReviewedSizeBytes = [long] $workspaceBytes }
 
     if ($PlanOnly) {
         if ($ReportPath) { Write-CgrMigrationPlanReport -Plan $plan -Path $ReportPath }

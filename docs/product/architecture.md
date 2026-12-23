@@ -77,6 +77,7 @@ Trust-boundary interpretation:
 | Presentation/wizard helpers | `src/CopyGitHubRepo/Private/Wizard/` plus public wizard entry | Presentation delegates to shared application semantics, including reviewed Pages evidence. |
 | Native Git boundary | `src/CopyGitHubRepo/Private/Git/` | Centralized process invocation, Git identity, and Git LFS helpers. |
 | GitHub API/CLI adapters | `src/CopyGitHubRepo/Private/GitHub/` | GitHub reads/mutations, authentication, repository/settings/Pages operations, and existence checks. |
+| Operation controls | `src/CopyGitHubRepo/Private/Operations/` | Invocation-local cancellation, deadline selection, and interruptible retry delays. |
 | Shared private utilities | `src/CopyGitHubRepo/Private/Utility/` | Small cross-capability helpers that do not own product workflow. |
 | Module composition/exports | `src/CopyGitHubRepo/CopyGitHubRepo.psm1`, `CopyGitHubRepo.psd1` | Deterministic private loading, public exports, and package metadata. |
 | Automated executable conformance | `tests/unit/`, `tests/integration/`, `tests/contract/`, `tests/TestTaxonomy.psd1` | Deterministic Unit, Integration, and Contract classifications. |

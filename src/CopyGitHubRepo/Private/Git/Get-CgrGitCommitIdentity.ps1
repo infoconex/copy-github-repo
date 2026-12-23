@@ -17,6 +17,7 @@ function Get-CgrGitCommitIdentity {
         }
     }
     catch {
+        if ($_.FullyQualifiedErrorId -like 'NativeCommandCancelled*' -or $_.FullyQualifiedErrorId -like 'NativeCommandTimedOut*') { throw }
         $name = $null
     }
 
@@ -29,6 +30,7 @@ function Get-CgrGitCommitIdentity {
         }
     }
     catch {
+        if ($_.FullyQualifiedErrorId -like 'NativeCommandCancelled*' -or $_.FullyQualifiedErrorId -like 'NativeCommandTimedOut*') { throw }
         $email = $null
     }
 
@@ -48,6 +50,7 @@ function Get-CgrGitCommitIdentity {
             -ArgumentList @('api', '--hostname', $HostName, 'user')
     }
     catch {
+        if ($_.FullyQualifiedErrorId -like 'NativeCommandCancelled*' -or $_.FullyQualifiedErrorId -like 'NativeCommandTimedOut*') { throw }
         $userResult = $null
     }
 

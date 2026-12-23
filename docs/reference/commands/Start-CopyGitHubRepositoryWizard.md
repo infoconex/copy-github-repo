@@ -23,6 +23,8 @@ Use `-Version` when you only need to report the version of the loaded `CopyGitHu
 
 | Parameter | Type | Required | Default | Accepted values / format | Description |
 | --- | --- | --- | --- | --- | --- |
+| `OperationTimeouts` | `Hashtable` | No | `@{}` | Operation name to positive finite `TimeSpan` | Overrides operation deadlines. See [non-functional requirements](../../product/non-functional-requirements.md). |
+| `CancellationToken` | `CancellationToken` | No | `None` | .NET cancellation token | Cancels work and prevents further attempts. |
 | `HostName` | `String` | No | `github.com` | `github.com` in the current release line | GitHub host used by discovery and migration operations. Unsupported hosts fail closed. |
 | `Version` | `Switch` | No | Off | `-Version` | Displays the loaded CopyGitHubRepo module version and exits. |
 

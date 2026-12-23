@@ -138,7 +138,7 @@ function Copy-CgrRepositoryFullHistory {
         }
         Send-CgrActivityEvent -Name 'PublishFullHistoryTags' -State Completed -Message "Publish FullHistory tags to '$($DestinationRepository.FullName)'"
 
-        $defaultBranchResult = Invoke-CgrNativeCommand `
+        $defaultBranchResult = Invoke-CgrNativeCommand -Operation GitHubMutation -RemoteMutation `
             -FilePath 'gh' `
             -ArgumentList @('api', '--hostname', $HostName, '-X', 'PATCH', "repos/$($DestinationRepository.FullName)", '-f', "default_branch=$($SourceRepository.DefaultBranch)")
         if ($defaultBranchResult.ExitCode -ne 0) {

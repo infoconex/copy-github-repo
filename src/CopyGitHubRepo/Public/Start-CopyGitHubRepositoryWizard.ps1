@@ -84,6 +84,14 @@ function Start-CopyGitHubRepositoryWizard {
     concise final completion heading. Use Copy-GitHubRepository directly when
     structured execution output is required by automation.
 
+    .PARAMETER OperationTimeouts
+    Overrides finite TimeSpan deadlines by operation name. See the non-functional
+    requirements for supported names and defaults.
+
+    .PARAMETER CancellationToken
+    Cancels work at operation boundaries. Interrupted mutations may have an unknown
+    remote outcome and require inspection before retrying.
+
     .PARAMETER HostName
     Specifies the GitHub host used by discovery and copy commands. The default is
     github.com. Version 1 supports github.com only.
@@ -132,6 +140,10 @@ function Start-CopyGitHubRepositoryWizard {
         [ValidateNotNullOrEmpty()]
         [string] $HostName = 'github.com',
 
+        [hashtable] $OperationTimeouts = @{},
+
+        [System.Threading.CancellationToken] $CancellationToken = [System.Threading.CancellationToken]::None,
+
         [switch] $Version
     )
 
@@ -148,8 +160,14 @@ function Start-CopyGitHubRepositoryWizard {
 
     try {
         $activitySink = New-CgrWizardActivitySink
+        $wizardParameters = @{
+            HostName = $resolvedHostName
+            ExecutionGuard = $executionGuard
+            OperationTimeouts = $OperationTimeouts
+            CancellationToken = $CancellationToken
+        }
         $result = Invoke-CgrWithActivitySink -Sink $activitySink -Action {
-            Invoke-CgrRepositoryCopyWizard -HostName $resolvedHostName -ExecutionGuard $executionGuard
+            Invoke-CgrRepositoryCopyWizard @wizardParameters
         }
 
         if ($null -ne $result -and

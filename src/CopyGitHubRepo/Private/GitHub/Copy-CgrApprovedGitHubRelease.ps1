@@ -209,7 +209,9 @@ function Copy-CgrApprovedGitHubRelease {
             [System.IO.File]::WriteAllText($notesPath, [string] $approved.Body, [System.Text.UTF8Encoding]::new($false))
 
             if (@($approved.Assets).Count -gt 0) {
-                $downloadResult = Invoke-CgrNativeCommand -FilePath 'gh' -ArgumentList @('release', 'download', $tagName, '--repo', $SourceRepository.FullName, '--dir', $assetPath)
+                $assetBytes = 0L
+                foreach ($approvedAsset in @($approved.Assets)) { $assetBytes += [long] $approvedAsset.Size }
+                $downloadResult = Invoke-CgrNativeCommand -Operation AssetTransfer -SizeBytes $assetBytes -FilePath 'gh' -ArgumentList @('release', 'download', $tagName, '--repo', $SourceRepository.FullName, '--dir', $assetPath)
                 if ($downloadResult.ExitCode -ne 0) {
                     $diagnostic = Protect-CgrDiagnosticText -Text ([string] $downloadResult.ErrorText)
                     $message = "GitHub CLI failed to download approved assets for release '$tagName'. $diagnostic"
@@ -233,7 +235,7 @@ function Copy-CgrApprovedGitHubRelease {
                 }
             }
 
-            $createResult = Invoke-CgrNativeCommand -FilePath 'gh' -ArgumentList $createArguments.ToArray()
+            $createResult = Invoke-CgrNativeCommand -Operation GitHubMutation -RemoteMutation -FilePath 'gh' -ArgumentList $createArguments.ToArray()
             if ($createResult.ExitCode -ne 0) {
                 $diagnostic = Protect-CgrDiagnosticText -Text ([string] $createResult.ErrorText)
                 $message = "GitHub CLI failed to create destination release '$tagName'. $diagnostic"
@@ -255,7 +257,7 @@ function Copy-CgrApprovedGitHubRelease {
                     }
                     $uploadArguments.Add($(if ([string]::IsNullOrWhiteSpace([string] $asset.Label)) { $assetFilePath } else { "$assetFilePath#$($asset.Label)" }))
                 }
-                $uploadResult = Invoke-CgrNativeCommand -FilePath 'gh' -ArgumentList $uploadArguments.ToArray()
+                $uploadResult = Invoke-CgrNativeCommand -Operation AssetTransfer -SizeBytes $assetBytes -RemoteMutation -FilePath 'gh' -ArgumentList $uploadArguments.ToArray()
                 if ($uploadResult.ExitCode -ne 0) {
                     $diagnostic = Protect-CgrDiagnosticText -Text ([string] $uploadResult.ErrorText)
                     $message = "GitHub CLI failed to upload assets for destination release '$tagName'. $diagnostic"

@@ -33,11 +33,20 @@ Describe 'Recovery E2E scoped settings readback drift' {
                     [string[]] $ArgumentList = @(),
                     [string[]] $PrefixArgumentList = @(),
                     [hashtable] $Environment = @{},
+                    [string] $Operation,
+                    [switch] $RemoteMutation,
+                    [AllowNull()] [psobject] $OperationContext,
+                    [AllowNull()] [Nullable[long]] $SizeBytes,
                     [TimeSpan] $Timeout = [System.Threading.Timeout]::InfiniteTimeSpan,
                     [System.Threading.CancellationToken] $CancellationToken = [System.Threading.CancellationToken]::None
                 )
-                if (@($PrefixArgumentList).Count -ne 0 -or $Environment.Count -ne 0 -or
-                    $Timeout -ne [System.Threading.Timeout]::InfiniteTimeSpan -or $CancellationToken.CanBeCanceled) {
+                $operationSpecified = $PSBoundParameters.ContainsKey('Operation')
+                $invalidOperation = $operationSpecified -and $Operation -notin @('GitHubReadAttempt', 'GitHubMutation')
+                $invalidMutation = $operationSpecified -and [bool] $RemoteMutation -ne ($Operation -eq 'GitHubMutation')
+                $invalidContext = $null -ne $OperationContext -and $OperationContext.PSObject.TypeNames -notcontains 'CopyGitHubRepo.OperationContext'
+                $invalidTimeout = $PSBoundParameters.ContainsKey('Timeout') -and $Timeout -le [TimeSpan]::Zero
+                if (@($PrefixArgumentList).Count -ne 0 -or $Environment.Count -ne 0 -or $invalidOperation -or
+                    $invalidMutation -or $invalidContext -or $null -ne $SizeBytes -or $invalidTimeout -or $CancellationToken.CanBeCanceled) {
                     throw 'Fixture rejects unexpected native options.'
                 }
                 $arguments = @($ArgumentList)

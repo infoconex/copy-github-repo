@@ -40,7 +40,7 @@ Describe 'Non-functional requirements documentation contract' {
 
     It 'records the durable resilience controls and accepted limitations directly' {
         foreach ($term in @(
-                'InfiniteTimeSpan',
+                'GitHubReadAttempt',
                 'no hard repository-size',
                 'known lower-bound disk shortage',
                 'mutations are never automatically replayed',

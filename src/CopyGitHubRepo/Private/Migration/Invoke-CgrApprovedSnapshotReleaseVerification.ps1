@@ -58,7 +58,7 @@ function Invoke-CgrApprovedSnapshotReleaseVerification {
         $expectedBranch = [string] (Get-CgrObjectProperty -InputObject $sourceHead -Name 'DefaultBranch')
         $expectedHeadTree = [string] (Get-CgrObjectProperty -InputObject $sourceHead -Name 'TreeSha')
 
-        $historyResult = Invoke-CgrNativeCommand -FilePath 'git' -ArgumentList @('-C', $destinationPath, 'rev-list', '--reverse', "refs/heads/$expectedBranch")
+        $historyResult = Invoke-CgrNativeCommand -Operation LocalVerification -FilePath 'git' -ArgumentList @('-C', $destinationPath, 'rev-list', '--reverse', "refs/heads/$expectedBranch")
         if ($historyResult.ExitCode -ne 0) {
             $message = "Git failed to read generated Snapshot history for destination '$($DestinationRepository.FullName)'. $($historyResult.ErrorText)"
             $exception = [System.InvalidOperationException]::new((Protect-CgrDiagnosticText -Text $message.Trim()))
@@ -97,7 +97,7 @@ function Invoke-CgrApprovedSnapshotReleaseVerification {
 
         for ($index = 0; $index -lt $destinationCommits.Count; $index++) {
             $commitSha = [string] $destinationCommits[$index]
-            $parentsResult = Invoke-CgrNativeCommand -FilePath 'git' -ArgumentList @('-C', $destinationPath, 'rev-list', '--parents', '-n', '1', $commitSha)
+            $parentsResult = Invoke-CgrNativeCommand -Operation LocalVerification -FilePath 'git' -ArgumentList @('-C', $destinationPath, 'rev-list', '--parents', '-n', '1', $commitSha)
             if ($parentsResult.ExitCode -ne 0) {
                 $message = "Git failed to read parents for generated Snapshot commit '$commitSha'. $($parentsResult.ErrorText)"
                 $exception = [System.InvalidOperationException]::new((Protect-CgrDiagnosticText -Text $message.Trim()))
@@ -134,7 +134,7 @@ function Invoke-CgrApprovedSnapshotReleaseVerification {
 
             $actualTree = $null
             if (-not [string]::IsNullOrWhiteSpace($destinationCommitSha)) {
-                $treeResult = Invoke-CgrNativeCommand -FilePath 'git' -ArgumentList @('-C', $destinationPath, 'rev-parse', "$destinationCommitSha^{tree}")
+                $treeResult = Invoke-CgrNativeCommand -Operation LocalVerification -FilePath 'git' -ArgumentList @('-C', $destinationPath, 'rev-parse', "$destinationCommitSha^{tree}")
                 if ($treeResult.ExitCode -ne 0) {
                     $message = "Git failed to read tree for generated Snapshot checkpoint $order ('$destinationCommitSha'). $($treeResult.ErrorText)"
                     $exception = [System.InvalidOperationException]::new((Protect-CgrDiagnosticText -Text $message.Trim()))
@@ -170,7 +170,7 @@ function Invoke-CgrApprovedSnapshotReleaseVerification {
         $destinationHeadCommit = if ($destinationCommits.Count -gt 0) { [string] $destinationCommits[-1] } else { $null }
         $destinationHeadTree = $null
         if ($destinationHeadCommit) {
-            $headTreeResult = Invoke-CgrNativeCommand -FilePath 'git' -ArgumentList @('-C', $destinationPath, 'rev-parse', "$destinationHeadCommit^{tree}")
+            $headTreeResult = Invoke-CgrNativeCommand -Operation LocalVerification -FilePath 'git' -ArgumentList @('-C', $destinationPath, 'rev-parse', "$destinationHeadCommit^{tree}")
             if ($headTreeResult.ExitCode -ne 0) {
                 $message = "Git failed to read destination Snapshot HEAD tree. $($headTreeResult.ErrorText)"
                 $exception = [System.InvalidOperationException]::new((Protect-CgrDiagnosticText -Text $message.Trim()))
@@ -218,7 +218,7 @@ function Invoke-CgrApprovedSnapshotReleaseVerification {
             $mappedCheckpoint = @($checkpointResults | Where-Object SourceCommitSha -EQ $sourceCommitSha)
             $expectedDestinationCommit = if ($mappedCheckpoint.Count -eq 1) { [string] $mappedCheckpoint[0].DestinationCommitSha } else { $null }
 
-            $tagResult = Invoke-CgrNativeCommand -FilePath 'git' -ArgumentList @('-C', $destinationPath, 'rev-parse', "refs/tags/$tagName^{commit}")
+            $tagResult = Invoke-CgrNativeCommand -Operation LocalVerification -FilePath 'git' -ArgumentList @('-C', $destinationPath, 'rev-parse', "refs/tags/$tagName^{commit}")
             $actualDestinationCommit = if ($tagResult.ExitCode -eq 0) { [string] @($tagResult.Output)[0] } else { $null }
             $tagPassed = -not [string]::IsNullOrWhiteSpace($expectedDestinationCommit) -and $actualDestinationCommit -eq $expectedDestinationCommit
             $checks.Add([pscustomobject] @{
@@ -236,7 +236,7 @@ function Invoke-CgrApprovedSnapshotReleaseVerification {
                 })
         }
 
-        $tagListResult = Invoke-CgrNativeCommand -FilePath 'git' -ArgumentList @('-C', $destinationPath, 'for-each-ref', '--format=%(refname:strip=2)', 'refs/tags')
+        $tagListResult = Invoke-CgrNativeCommand -Operation LocalVerification -FilePath 'git' -ArgumentList @('-C', $destinationPath, 'for-each-ref', '--format=%(refname:strip=2)', 'refs/tags')
         if ($tagListResult.ExitCode -ne 0) {
             $message = "Git failed to enumerate destination Snapshot release tags. $($tagListResult.ErrorText)"
             $exception = [System.InvalidOperationException]::new((Protect-CgrDiagnosticText -Text $message.Trim()))

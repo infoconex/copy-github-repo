@@ -15,7 +15,7 @@ function Invoke-CgrRepositoryFullHistoryVerification {
     try {
         New-Item -Path $workspacePath -ItemType Directory -Force | Out-Null
 
-        $gitLfsVersionResult = Invoke-CgrNativeCommand -FilePath 'git' -ArgumentList @('lfs', 'version')
+        $gitLfsVersionResult = Invoke-CgrNativeCommand -Operation LocalVerification -FilePath 'git' -ArgumentList @('lfs', 'version')
         if ($gitLfsVersionResult.ExitCode -ne 0) {
             $message = 'Git LFS is required for FullHistory verification so object availability can be checked across all branches and tags.'
             $exception = [System.InvalidOperationException]::new((Protect-CgrDiagnosticText -Text $message))
@@ -65,19 +65,19 @@ function Invoke-CgrRepositoryFullHistoryVerification {
             -HostName $DestinationRepository.HostName `
             -ArgumentList @('-C', $destinationPath, 'lfs', 'fetch', '--all', 'origin')
 
-        $sourceRefsResult = Invoke-CgrNativeCommand `
+        $sourceRefsResult = Invoke-CgrNativeCommand -Operation LocalVerification `
             -FilePath 'git' `
             -ArgumentList @('-C', $sourcePath, 'for-each-ref', '--format=%(refname) %(objectname)', 'refs/heads', 'refs/tags')
-        $destinationRefsResult = Invoke-CgrNativeCommand `
+        $destinationRefsResult = Invoke-CgrNativeCommand -Operation LocalVerification `
             -FilePath 'git' `
             -ArgumentList @('-C', $destinationPath, 'for-each-ref', '--format=%(refname) %(objectname)', 'refs/heads', 'refs/tags')
-        $sourceCommitCountResult = Invoke-CgrNativeCommand `
+        $sourceCommitCountResult = Invoke-CgrNativeCommand -Operation LocalVerification `
             -FilePath 'git' `
             -ArgumentList @('-C', $sourcePath, 'rev-list', '--all', '--count')
-        $destinationCommitCountResult = Invoke-CgrNativeCommand `
+        $destinationCommitCountResult = Invoke-CgrNativeCommand -Operation LocalVerification `
             -FilePath 'git' `
             -ArgumentList @('-C', $destinationPath, 'rev-list', '--all', '--count')
-        $sourceBranchesResult = Invoke-CgrNativeCommand `
+        $sourceBranchesResult = Invoke-CgrNativeCommand -Operation LocalVerification `
             -FilePath 'git' `
             -ArgumentList @('-C', $sourcePath, 'for-each-ref', '--format=%(refname)', 'refs/heads')
 
@@ -114,10 +114,10 @@ function Invoke-CgrRepositoryFullHistoryVerification {
         $sourceBranchTrees = [System.Collections.Generic.List[string]]::new()
         $destinationBranchTrees = [System.Collections.Generic.List[string]]::new()
         foreach ($branch in $branches) {
-            $sourceTreeResult = Invoke-CgrNativeCommand `
+            $sourceTreeResult = Invoke-CgrNativeCommand -Operation LocalVerification `
                 -FilePath 'git' `
                 -ArgumentList @('-C', $sourcePath, 'rev-parse', "$branch^{tree}")
-            $destinationTreeResult = Invoke-CgrNativeCommand `
+            $destinationTreeResult = Invoke-CgrNativeCommand -Operation LocalVerification `
                 -FilePath 'git' `
                 -ArgumentList @('-C', $destinationPath, 'rev-parse', "$branch^{tree}")
 

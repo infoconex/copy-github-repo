@@ -10,6 +10,7 @@ Describe 'Project source structure' {
             'Git'
             'GitHub'
             'Migration'
+            'Operations'
             'Recovery'
             'Replacement'
             'Repository'

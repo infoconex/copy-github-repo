@@ -6,8 +6,14 @@ function Invoke-CgrRepositoryCopyWizard {
         [string] $HostName,
 
         [Parameter(Mandatory)]
-        [scriptblock] $ExecutionGuard
+        [scriptblock] $ExecutionGuard,
+
+        [hashtable] $OperationTimeouts = @{},
+        [System.Threading.CancellationToken] $CancellationToken = [System.Threading.CancellationToken]::None
     )
+
+    $CgrOperationContext = New-CgrOperationContext -OperationTimeouts $OperationTimeouts -CancellationToken $CancellationToken
+    $CgrOperationContext.CancellationToken.ThrowIfCancellationRequested()
 
     $cancelResult = {
         [pscustomobject] @{
@@ -66,7 +72,7 @@ function Invoke-CgrRepositoryCopyWizard {
     Write-CgrWizardMessage -Message 'Copy GitHub Repository' -Style Heading
     Write-CgrWizardMessage -Message 'Discovering repositories and checking GitHub CLI access...' -Style Hint
 
-    $repositories = @(Get-GitHubRepository -HostName $HostName)
+    $repositories = @(Get-GitHubRepository -HostName $HostName -OperationTimeouts $OperationTimeouts -CancellationToken $CancellationToken)
     $sourceRepository = $null
     $destinationRepository = $null
     $contentMode = 'Snapshot'
@@ -359,6 +365,8 @@ function Invoke-CgrRepositoryCopyWizard {
                     ContentMode = $contentMode
                     HostName = $HostName
                     PlanOnly = $true
+                    OperationTimeouts = $OperationTimeouts
+                    CancellationToken = $CancellationToken
                 }
                 if ($contentMode -eq 'Snapshot') {
                     $planParameters.CommitMessage = $commitMessage
@@ -387,6 +395,8 @@ function Invoke-CgrRepositoryCopyWizard {
                 }
 
                 $plan = Copy-GitHubRepository @planParameters
+                $workspaceBytes = Get-CgrObjectProperty -InputObject $plan.SourceState -Name 'PlanningWorkspaceBytes'
+                if ($null -ne $workspaceBytes -and [long] $workspaceBytes -gt 0) { $CgrOperationContext.ReviewedSizeBytes = [long] $workspaceBytes }
 
                 Write-CgrWizardMessage
                 Write-CgrWizardMessage -Message 'Repository copy plan' -Style Heading

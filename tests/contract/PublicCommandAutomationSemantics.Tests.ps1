@@ -190,7 +190,8 @@ Describe 'Public command automation semantic contracts' {
         $shouldProcessCalls[0].Extent.StartOffset | Should -BeLessThan $wizardDispatch.Extent.StartOffset
         $wizardText | Should -Match '\$callerPSCmdlet\s*=\s*\$PSCmdlet'
         $wizardText | Should -Match '(?ms)\$executionGuard\s*=\s*\{.*?\$callerPSCmdlet\.ShouldProcess\s*\('
-        $wizardText | Should -Match 'Invoke-CgrRepositoryCopyWizard\s+-HostName\s+\$resolvedHostName\s+-ExecutionGuard\s+\$executionGuard'
+        $wizardText | Should -Match '(?ms)\$wizardParameters\s*=\s*@\{[^}]*ExecutionGuard\s*=\s*\$executionGuard'
+        $wizardDispatch.Extent.Text | Should -Match '^Invoke-CgrRepositoryCopyWizard\s+@wizardParameters$'
     }
 
     It 'keeps explicitly classified read-only commands outside ShouldProcess semantics' {

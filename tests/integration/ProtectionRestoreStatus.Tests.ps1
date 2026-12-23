@@ -69,10 +69,10 @@ Describe 'Repository protection restoration status' {
             $cases = @(
                 [pscustomobject] @{ Status = 'Restored'; Restored = @('ruleset'); Skipped = @(); IsSuccessful = $true; IsComplete = $true; Expected = 'Restore transferable repository protection'; Heading = 'Repository copy complete' }
                 [pscustomobject] @{ Status = 'NotApplicable'; Restored = @(); Skipped = @(); IsSuccessful = $true; IsComplete = $true; Expected = 'No transferable repository protection to restore.'; Heading = 'Repository copy complete' }
-                [pscustomobject] @{ Status = 'Skipped'; Restored = @(); Skipped = @('Policy'); IsSuccessful = $true; IsComplete = $false; Expected = 'Repository protection restoration was skipped.'; Heading = 'Repository copy complete' }
-                [pscustomobject] @{ Status = 'Unsupported'; Restored = @(); Skipped = @('Ruleset:UnsupportedRule'); IsSuccessful = $true; IsComplete = $false; Expected = 'Repository protection was not transferable'; Heading = 'Repository copy completed with warnings' }
-                [pscustomobject] @{ Status = 'Partial'; Restored = @('ruleset'); Skipped = @('Ruleset:UnsupportedRule'); IsSuccessful = $true; IsComplete = $false; Expected = 'Repository protection was only partially restored.'; Heading = 'Repository copy completed with warnings' }
-                [pscustomobject] @{ Status = 'Failed'; Restored = @(); Skipped = @(); IsSuccessful = $false; IsComplete = $false; Expected = 'Repository protection restoration failed.'; Heading = 'Repository copy completed with warnings' }
+                [pscustomobject] @{ Status = 'Skipped'; Restored = @(); Skipped = @('Policy'); IsSuccessful = $true; IsComplete = $false; Expected = 'Repository protection restoration was skipped.'; Heading = 'Repository copy requires attention' }
+                [pscustomobject] @{ Status = 'Unsupported'; Restored = @(); Skipped = @('Ruleset:UnsupportedRule'); IsSuccessful = $true; IsComplete = $false; Expected = 'Repository protection was not transferable'; Heading = 'Repository copy requires attention' }
+                [pscustomobject] @{ Status = 'Partial'; Restored = @('ruleset'); Skipped = @('Ruleset:UnsupportedRule'); IsSuccessful = $true; IsComplete = $false; Expected = 'Repository protection was only partially restored.'; Heading = 'Repository copy requires attention' }
+                [pscustomobject] @{ Status = 'Failed'; Restored = @(); Skipped = @(); IsSuccessful = $false; IsComplete = $false; Expected = 'Repository protection restoration failed.'; Heading = 'Repository copy requires attention' }
             )
 
             foreach ($case in $cases) {

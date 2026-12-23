@@ -25,8 +25,9 @@ function Get-CgrMigrationOutcome {
     $skipSettings = [bool] (Get-CgrObjectProperty -InputObject $plan -Name 'SkipSettings')
     $restorePages = [bool] (Get-CgrObjectProperty -InputObject $plan -Name 'RestorePages')
     $includeReleases = [bool] (Get-CgrObjectProperty -InputObject $plan -Name 'IncludeReleases')
-    $sameName = (Get-CgrObjectProperty -InputObject $plan -Name 'Mode') -eq 'SameNameReplacement' -or
-        $null -ne (Get-CgrObjectProperty -InputObject $Result -Name 'ReplacementDestinationRepositoryId')
+    $planMode = Get-CgrObjectProperty -InputObject $plan -Name 'Mode'
+    $replacementId = Get-CgrObjectProperty -InputObject $Result -Name 'ReplacementDestinationRepositoryId'
+    $sameName = $planMode -eq 'SameNameReplacement' -or $null -ne $replacementId
     $archivePreserved = Get-CgrObjectProperty -InputObject $Result -Name 'ArchivedOriginalIdentityPreserved'
     $replacementDistinct = Get-CgrObjectProperty -InputObject $Result -Name 'ReplacementHasDistinctIdentity'
     $identitySuccess = if ($archivePreserved -is [bool] -and $replacementDistinct -is [bool]) {

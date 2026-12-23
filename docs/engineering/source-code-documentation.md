@@ -92,11 +92,11 @@ Do not add author, creation-date, last-modified, or change-history headers. Git 
 | `Wait-CgrRetryDelay` | Waits for a bounded read retry and responds to cancellation. |
 | `Invoke-CgrSameNameFullHistoryReplacement` | **Inline tier.** Preserves the source as an archive before publishing a fresh same-name FullHistory replacement, with optional approved-release restoration from the preserved archive. |
 | `Invoke-CgrSameNameSnapshotReplacement` | **Inline tier.** Preserves the source as an archive before publishing a fresh same-name Snapshot replacement. |
-| `Invoke-CgrWithActivitySink` | Scopes activity event delivery to the current operation without global presentation coupling. |
+| `Invoke-CgrWithActivitySink` | Installs an invocation-local activity sink and restores the caller's sink when the invocation ends, including on failure. |
 | `New-CgrGitHubRepository` | Creates an empty destination repository after the public safety boundary has approved mutation. |
 | `New-CgrMigrationPlan` | **Inline tier.** Creates the immutable reviewed plan, source-state evidence, optional approved-release selection, replacement mode, and ordered safety steps without performing migration mutation. |
 | `New-CgrSnapshotReleaseCheckpointPlan` | **Inline tier.** Converts the already-approved Snapshot release selection into immutable tag/ref/tree evidence and a deterministic ancestry-ordered checkpoint sequence, coalescing duplicate targets and failing closed on incompatible release-to-release or release-to-HEAD topology without performing mutation. |
-| `New-CgrWizardActivitySink` | Creates the wizard activity adapter used to render structured progress events. |
+| `New-CgrWizardActivitySink` | Creates a wizard activity adapter with its own presentation timing and spinner state. |
 | `Get-CgrDestinationProvenance` | Separates approved expectations, generated commits and independent destination verification evidence. |
 | `Initialize-CgrRecoveryIntent` | Creates the unique durable intent record before repository mutation. |
 | `Get-CgrRecoveryIntentStage` | Reads the latest recovery-stage outcome, including any observation whose persistence failed. |
@@ -130,7 +130,7 @@ Do not add author, creation-date, last-modified, or change-history headers. Git 
 | `Write-CgrMigrationPlanReport` | Writes a reviewed plan artifact without executing it. |
 | `Write-CgrMigrationRecoveryReport` | Persists generic recovery evidence when a new-destination migration fails after mutation begins. |
 | `Write-CgrSameNameRecoveryReport` | Persists identities and completed stages needed to recover a partial same-name replacement. |
-| `Write-CgrWizardActivityEvent` | Renders structured activity events for the interactive wizard. |
+| `Write-CgrWizardActivityEvent` | Renders structured wizard activity events using the supplied presentation state. |
 | `Write-CgrWizardCompletionSummary` | Presents the final wizard result without changing the structured execution object. |
 | `Write-CgrWizardMessage` | Writes consistently styled wizard messages with a plain-text fallback. |
 
@@ -138,6 +138,7 @@ Do not add author, creation-date, last-modified, or change-history headers. Git 
 
 | Script | Purpose and operational context |
 | --- | --- |
+| `build/Compare-CgrActivityState.ps1` | Compares the wizard activity helpers against recorded baseline source using static PowerShell AST measurements. It reads the checkout without modifying it. |
 | `build/Install-DevelopmentDependencies.ps1` | Installs only repository-pinned development dependencies into the current-user PowerShell module scope. |
 | `build/Invoke-LiveScaleCharacterization.ps1` | Runs authenticated disposable Snapshot and FullHistory GitHub.com E2E characterization and writes non-SLA evidence; it requires repository creation/deletion capability and relies on the E2E harnesses for protected-prefix cleanup. |
 | `build/Measure-ScaleCharacterization.ps1` | Measures local Git fixture scale, clone timing, workspace consumption, and environment metadata for non-SLA characterization evidence. |

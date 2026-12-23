@@ -5,6 +5,8 @@ description: "Understand bounded GitHub API read retries, Retry-After handling, 
 
 # GitHub API throttling and transient retry policy
 
+See [GitHub CLI and REST API compatibility](github-api-compatibility.md) for version selection and adapter coverage.
+
 This document defines the retry contract used by CopyGitHubRepo for GitHub API calls made through the GitHub CLI. It is intentionally conservative: bounded automatic retries are allowed only for read-only API requests where repeating the request cannot duplicate repository mutations.
 
 ## Policy summary

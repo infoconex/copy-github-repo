@@ -156,9 +156,10 @@ Describe 'Recovery intent and repository creation boundaries' {
         }
     }
 
-    It 'retains the created identity when permission setup fails or is cancelled' {
+    It 'retains the created identity when the workflow pause is interrupted' {
         InModuleScope CopyGitHubRepo {
-            $script:intentPlan | Add-Member -NotePropertyName RestorePages -NotePropertyValue $true
+            $script:intentPlan.WorkflowActivation.HasWorkflows = $true
+            $script:intentPlan.WorkflowActivation.AllowWorkflowActivation = $true
             Mock Invoke-CgrGitHubApiMutation {
                 if ($Method -eq 'POST') {
                     return [pscustomobject] @{ id = 20L; node_id = 'R_created'; full_name = 'acme/destination' }
@@ -166,7 +167,8 @@ Describe 'Recovery intent and repository creation boundaries' {
                 throw [System.OperationCanceledException]::new('permission response cancelled')
             }
             Mock Get-CgrRepository { [pscustomobject] @{ Id = 20L; NodeId = 'R_created'; FullName = 'acme/destination' } }
-            Mock Invoke-CgrNewDestinationSnapshot { throw 'Publication must not start.' }
+            Mock Get-CgrActionsEnabled { $true }
+            Mock Copy-CgrRepositorySnapshot { throw 'Publication must not start.' }
             $base = Join-Path $TestDrive 'permission-cancelled'
             $caught = $null
             try { Invoke-CgrApprovedMigrationPlan -Plan $script:intentPlan -SourceRepository $script:intentSource -ReportPath $base -WarningAction SilentlyContinue }
@@ -176,9 +178,9 @@ Describe 'Recovery intent and repository creation boundaries' {
             $report = Get-Content -LiteralPath "$base.recovery.json" -Raw | ConvertFrom-Json
             $report.DestinationRepositoryId | Should -Be 20
             $report.Recovery.DestinationWasCreated | Should -BeTrue
-            $report.RecoveryIntent.Events[-1].Stage | Should -Be 'DisablePagesActions'
+            $report.RecoveryIntent.Events[-1].Stage | Should -Be 'PauseWorkflowActions'
             $report.RecoveryIntent.Events[-1].Outcome | Should -Be 'AttemptedUnknown'
-            Should -Invoke Invoke-CgrNewDestinationSnapshot -Times 0 -Exactly
+            Should -Invoke Copy-CgrRepositorySnapshot -Times 0 -Exactly
         }
     }
 

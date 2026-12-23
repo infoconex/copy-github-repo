@@ -4,16 +4,16 @@ BeforeAll {
     Import-Module $modulePath -Force
 }
 
-BeforeEach {
-    Mock Get-CgrWorkflowActivationPlan -ModuleName CopyGitHubRepo {
-        [pscustomobject] @{
-            SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = [bool] $AllowWorkflowActivation
-            OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false
+Describe 'GitHub Release migration planning' {
+    BeforeEach {
+        Mock Get-CgrWorkflowActivationPlan -ModuleName CopyGitHubRepo {
+            [pscustomobject] @{
+                SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = [bool] $AllowWorkflowActivation
+                OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false
+            }
         }
     }
-}
 
-Describe 'GitHub Release migration planning' {
     It 'captures the exact approved release inventory and adds a restore step' {
         InModuleScope CopyGitHubRepo {
             $source = [pscustomobject] @{
@@ -97,6 +97,15 @@ Describe 'GitHub Release migration planning' {
 }
 
 Describe 'GitHub Release migration orchestration' {
+    BeforeEach {
+        Mock Get-CgrWorkflowActivationPlan -ModuleName CopyGitHubRepo {
+            [pscustomobject] @{
+                SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = [bool] $AllowWorkflowActivation
+                OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false
+            }
+        }
+    }
+
     It 'restores approved releases after FullHistory content verification' {
         InModuleScope CopyGitHubRepo {
             $source = [pscustomobject] @{ FullName = 'acme/source'; Visibility = 'private'; DefaultBranch = 'main' }

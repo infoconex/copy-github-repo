@@ -4,16 +4,16 @@ BeforeAll {
     Import-Module $modulePath -Force
 }
 
-BeforeEach {
-    Mock Get-CgrWorkflowActivationPlan -ModuleName CopyGitHubRepo {
-        [pscustomobject] @{
-            SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = [bool] $AllowWorkflowActivation
-            OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false
+Describe 'Snapshot GitHub Release target adaptation' {
+    BeforeEach {
+        Mock Get-CgrWorkflowActivationPlan -ModuleName CopyGitHubRepo {
+            [pscustomobject] @{
+                SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = [bool] $AllowWorkflowActivation
+                OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false
+            }
         }
     }
-}
 
-Describe 'Snapshot GitHub Release target adaptation' {
     It 'reuses approved release restoration while validating the generated Snapshot destination tag target' {
         InModuleScope CopyGitHubRepo {
             $source = [pscustomobject] @{ FullName = 'acme/source' }
@@ -120,6 +120,15 @@ Describe 'Snapshot GitHub Release target adaptation' {
 }
 
 Describe 'Snapshot GitHub Release orchestration' {
+    BeforeEach {
+        Mock Get-CgrWorkflowActivationPlan -ModuleName CopyGitHubRepo {
+            [pscustomobject] @{
+                SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = [bool] $AllowWorkflowActivation
+                OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false
+            }
+        }
+    }
+
     It 'passes the immutable reviewed selection and generated release-tag mapping to the shared release restorer before configuration restore' {
         InModuleScope CopyGitHubRepo {
             $source = [pscustomobject] @{ FullName = 'acme/source'; Id = 1; NodeId = 'SRC' }
@@ -202,6 +211,15 @@ Describe 'Snapshot GitHub Release orchestration' {
 }
 
 Describe 'Snapshot IncludeReleases execution planning' {
+    BeforeEach {
+        Mock Get-CgrWorkflowActivationPlan -ModuleName CopyGitHubRepo {
+            [pscustomobject] @{
+                SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = [bool] $AllowWorkflowActivation
+                OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false
+            }
+        }
+    }
+
     It 'builds the same reviewed selection and checkpoint plan for mutating Snapshot execution' {
         InModuleScope CopyGitHubRepo {
             $sourceRepository = [pscustomobject] @{ FullName = 'acme/source'; Owner = 'acme'; DefaultBranch = 'main'; Visibility = 'private'; Id = $null }

@@ -4,17 +4,17 @@ BeforeAll {
     Import-Module $script:modulePath -Force
 }
 
-BeforeEach {
-    Mock Get-CgrWorkflowActivationPlan -ModuleName CopyGitHubRepo {
-        [pscustomobject] @{
-            SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = [bool] $AllowWorkflowActivation
-            OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false
-        }
-    }
-}
-
 InModuleScope CopyGitHubRepo {
     Describe 'Public same-name replacement execution' {
+        BeforeEach {
+            Mock Get-CgrWorkflowActivationPlan -ModuleName CopyGitHubRepo {
+                [pscustomobject] @{
+                    SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = [bool] $AllowWorkflowActivation
+                    OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false
+                }
+            }
+        }
+
         BeforeEach {
             $script:prerequisites = [pscustomobject] @{
                 Git = [pscustomobject] @{ Found = $true }

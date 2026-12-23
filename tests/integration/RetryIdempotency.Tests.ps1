@@ -4,16 +4,16 @@ BeforeAll {
     Import-Module $modulePath -Force
 }
 
-BeforeEach {
-    Mock Get-CgrWorkflowActivationPlan -ModuleName CopyGitHubRepo {
-        [pscustomobject] @{
-            SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = [bool] $AllowWorkflowActivation
-            OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false
+Describe 'Repository copy repeated invocation safety' {
+    BeforeEach {
+        Mock Get-CgrWorkflowActivationPlan -ModuleName CopyGitHubRepo {
+            [pscustomobject] @{
+                SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = [bool] $AllowWorkflowActivation
+                OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false
+            }
         }
     }
-}
 
-Describe 'Repository copy repeated invocation safety' {
     It 'does not silently reuse a destination created by an earlier new-destination attempt' {
         InModuleScope CopyGitHubRepo {
             $source = [pscustomobject] @{

@@ -77,7 +77,7 @@ function Get-CgrWorkflowActivationPlan {
                     throw [System.InvalidOperationException]::new('The complete reviewed Git tree could not be verified for workflow inventory.')
                 }
                 $paths = @($entries | ForEach-Object { [string] $_.path })
-                $trees[$ref.TreeSha] = @($paths | Where-Object { $_ -match '^\.github/workflows/[^/]+\.(yml|yaml)
+                $trees[$ref.TreeSha] = @($paths | Where-Object { $_ -match '^\.github/workflows/[^/]+\.(yml|yaml)\z' } | Sort-Object -Unique)
             }
             [pscustomobject] @{ Ref = $ref.Ref; TreeSha = $ref.TreeSha; WorkflowPaths = @($trees[$ref.TreeSha]) }
         }

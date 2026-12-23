@@ -4,16 +4,16 @@ BeforeAll {
     Import-Module $modulePath -Force
 }
 
-BeforeEach {
-    Mock Get-CgrWorkflowActivationPlan -ModuleName CopyGitHubRepo {
-        [pscustomobject] @{
-            SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = [bool] $AllowWorkflowActivation
-            OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false
+Describe 'GitHub Pages planning evidence' {
+    BeforeEach {
+        Mock Get-CgrWorkflowActivationPlan -ModuleName CopyGitHubRepo {
+            [pscustomobject] @{
+                SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = [bool] $AllowWorkflowActivation
+                OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false
+            }
         }
     }
-}
 
-Describe 'GitHub Pages planning evidence' {
     BeforeEach {
         InModuleScope CopyGitHubRepo {
             $script:repository = [pscustomobject] @{ FullName = 'acme/source'; DefaultBranch = 'main' }
@@ -161,6 +161,15 @@ Describe 'GitHub Pages planning evidence' {
 
 Describe 'GitHub Pages migration-plan integration' {
     BeforeEach {
+        Mock Get-CgrWorkflowActivationPlan -ModuleName CopyGitHubRepo {
+            [pscustomobject] @{
+                SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = [bool] $AllowWorkflowActivation
+                OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false
+            }
+        }
+    }
+
+    BeforeEach {
         InModuleScope CopyGitHubRepo {
             $script:sourceRepository = [pscustomobject] @{
                 FullName = 'acme/source'
@@ -223,6 +232,15 @@ Describe 'GitHub Pages migration-plan integration' {
 }
 
 Describe 'GitHub Pages plan rendering' {
+    BeforeEach {
+        Mock Get-CgrWorkflowActivationPlan -ModuleName CopyGitHubRepo {
+            [pscustomobject] @{
+                SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = [bool] $AllowWorkflowActivation
+                OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false
+            }
+        }
+    }
+
     It 'shows the reviewed configuration, representability, external readiness, and drift-driving evidence' {
         InModuleScope CopyGitHubRepo {
             $plan = [pscustomobject] @{

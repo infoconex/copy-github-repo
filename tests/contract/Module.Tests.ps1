@@ -4,16 +4,16 @@ BeforeAll {
     Import-Module $script:modulePath -Force
 }
 
-BeforeEach {
-    Mock Get-CgrWorkflowActivationPlan -ModuleName CopyGitHubRepo {
-        [pscustomobject] @{
-            SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = [bool] $AllowWorkflowActivation
-            OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false
+Describe 'CopyGitHubRepo module' {
+    BeforeEach {
+        Mock Get-CgrWorkflowActivationPlan -ModuleName CopyGitHubRepo {
+            [pscustomobject] @{
+                SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = [bool] $AllowWorkflowActivation
+                OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false
+            }
         }
     }
-}
 
-Describe 'CopyGitHubRepo module' {
     It 'has a valid module manifest' {
         Test-ModuleManifest -Path $script:modulePath | Should -Not -BeNullOrEmpty
     }
@@ -45,6 +45,15 @@ InModuleScope CopyGitHubRepo {
             }
 
     Describe 'Repository copy planning' {
+        BeforeEach {
+            Mock Get-CgrWorkflowActivationPlan -ModuleName CopyGitHubRepo {
+                [pscustomobject] @{
+                    SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = [bool] $AllowWorkflowActivation
+                    OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false
+                }
+            }
+        }
+
         BeforeEach {
             $script:prerequisites = [pscustomobject] @{
                 Git = [pscustomobject] @{ Found = $true }
@@ -161,6 +170,15 @@ InModuleScope CopyGitHubRepo {
     }
 
     Describe 'Public repository copy execution safety' {
+        BeforeEach {
+            Mock Get-CgrWorkflowActivationPlan -ModuleName CopyGitHubRepo {
+                [pscustomobject] @{
+                    SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = [bool] $AllowWorkflowActivation
+                    OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false
+                }
+            }
+        }
+
         BeforeEach {
             $script:prerequisites = [pscustomobject] @{
                 Git = [pscustomobject] @{ Found = $true }
@@ -288,6 +306,15 @@ InModuleScope CopyGitHubRepo {
     }
 
     Describe 'Prerequisite failures' {
+        BeforeEach {
+            Mock Get-CgrWorkflowActivationPlan -ModuleName CopyGitHubRepo {
+                [pscustomobject] @{
+                    SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = [bool] $AllowWorkflowActivation
+                    OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false
+                }
+            }
+        }
+
         It 'fails clearly when GitHub CLI is missing' {
             Mock Get-CgrPrerequisiteStatus {
                 [pscustomobject] @{

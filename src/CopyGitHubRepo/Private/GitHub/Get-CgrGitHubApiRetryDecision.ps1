@@ -33,7 +33,12 @@ function Get-CgrGitHubApiRetryDecision {
 
     [double] $delay = 0
     if ($throttled) {
-        if ($Headers.ContainsKey('X-RateLimit-Remaining') -and [string] $Headers['X-RateLimit-Remaining'] -notmatch '^\d+
+        if ($Headers.ContainsKey('X-RateLimit-Remaining') -and [string] $Headers['X-RateLimit-Remaining'] -notmatch '^\d+$') {
+            $decision.Diagnostic = 'Automatic retry stopped because the remaining rate limit was invalid.'
+            return $decision
+        }
+
+        if ($hasRetryAfter) {
             [long] $seconds = 0
             $value = [string] $Headers['Retry-After']
             if ($value -notmatch '^\d+$' -or -not [long]::TryParse($value, [ref] $seconds)) {

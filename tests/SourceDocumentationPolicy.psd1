@@ -18,6 +18,7 @@
     )
 
     OperationalScripts = @(
+        'build/Compare-CgrActivityState.ps1'
         'build/Get-CgrPesterRunEvidence.ps1'
         'build/Get-CgrPowerShellSourceMeasurement.ps1'
         'build/Install-DevelopmentDependencies.ps1'

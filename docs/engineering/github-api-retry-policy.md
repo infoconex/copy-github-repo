@@ -20,26 +20,17 @@ This document defines the retry contract used by CopyGitHubRepo for GitHub API c
 
 ## Retryable read failures
 
-The read adapter recognizes a deliberately narrow set of transient conditions surfaced by `gh api`, including:
+The read adapter uses gh api response status and headers. It recognizes HTTP 502, 503 and 504 and a narrow set of connection resets, timeouts, temporary network failures, TLS handshake timeouts, disconnects and unexpected EOF conditions. Ordinary authentication, authorization, validation and not-found failures stop immediately. Optional reads treat an actual 404 as an absent resource.
 
-- HTTP `429`, `502`, `503`, and `504` responses;
-- primary or secondary GitHub rate-limit messages;
-- abuse-detection responses;
-- connection resets or connection timeouts;
-- temporary DNS/network failures;
-- TLS handshake timeouts;
-- server disconnects; and
-- unexpected EOF conditions.
-
-Ordinary authorization, authentication, validation, permission, and not-found failures are not automatically retried unless they also contain a recognized transient condition. In particular, a normal `403 Forbidden` fails immediately, and optional reads treat a normal `404 Not Found` as an absent resource.
+GitHub can return 403 or 429 for primary and secondary rate limits. A 403 requires rate-limit evidence before retrying. The adapter reads Retry-After and the primary remaining/reset headers from the response. Invalid timing or a primary limit without a valid reset stops automatic retry. When both timing hints apply, the later time governs. A secondary limit without timing waits at least one minute, increasing the minimum on subsequent attempts. A 429 without more specific timing uses the same conservative fallback.
 
 ## Bounded retry behavior
 
-Read requests use at most three attempts by default. Between retryable failures, the adapter applies bounded exponential backoff with jitter. The default base delay is 250 milliseconds and the automatic backoff is capped at 2 seconds.
+Read requests use at most three attempts by default. Transient network and service failures use exponential backoff with jitter, starting at 250 milliseconds and capped at 2 seconds. Rate-limit delays never fall below the applicable server guidance. The total automatic wait budget is 60 seconds by default. If a required delay exceeds the remaining budget, the read stops with a diagnostic. No retry occurs earlier to fit the budget.
 
-When GitHub supplies a numeric `Retry-After` delay in the surfaced diagnostic, that server guidance takes precedence over the locally calculated backoff. To avoid unexpectedly blocking an interactive or automation run for a long period, the adapter automatically waits only when the requested server delay is 60 seconds or less. If the server asks for a longer delay, the operation stops and reports the requested delay instead of retrying earlier than GitHub instructed.
+Paginated failures discard all partial output. A retry starts the read again, and an incomplete response never becomes a successful result. Diagnostics pass through the repository's diagnostic-protection path before being shown to operators.
 
-A read that still fails after the bounded attempts reports how many attempts were made. Diagnostics are passed through the repository's diagnostic-protection path before being included in the operator-visible error.
+See [GitHub's rate-limit guidance](https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api#exceeding-the-rate-limit) for the authoritative response-header rules.
 
 ## Mutation safety boundary
 
@@ -82,7 +73,7 @@ When adding or changing GitHub API calls:
 
 ## Verification evidence
 
-The retry contract is exercised by `tests/unit/GitHubApiAdapters.Tests.ps1`. Coverage includes:
+The retry contract is exercised by `tests/unit/GitHubApiAdapters.Tests.ps1` and `tests/unit/GitHubApiThrottle.Tests.ps1`. Coverage includes:
 
 - one transient read failure followed by success;
 - numeric `Retry-After` handling;
@@ -92,7 +83,7 @@ The retry contract is exercised by `tests/unit/GitHubApiAdapters.Tests.ps1`. Cov
 - optional `404` absent-resource behavior; and
 - the invariant that mutation failures are never automatically retried.
 
-The implementation lives in `src/CopyGitHubRepo/Private/GitHub/Invoke-CgrGitHubApiReadRequest.ps1`, with the standard and optional read adapters routing through it. The mutation adapter remains intentionally separate.
+The implementation lives in `src/CopyGitHubRepo/Private/GitHub/Invoke-CgrGitHubApiReadRequest.ps1` and its response and retry-decision helpers. The standard and optional read adapters route through it. The mutation adapter remains intentionally separate.
 
 ## Related documentation
 

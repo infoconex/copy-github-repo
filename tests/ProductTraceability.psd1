@@ -236,7 +236,7 @@
         }
         'SCN-API-RESILIENCE-01' = @{
             Classification = 'Required'
-            AutomatedEvidence = @('tests/unit/GitHubApiAdapters.Tests.ps1', 'tests/unit/DiagnosticRedaction.Tests.ps1')
+            AutomatedEvidence = @('tests/unit/GitHubApiAdapters.Tests.ps1', 'tests/unit/GitHubApiThrottle.Tests.ps1', 'tests/unit/DiagnosticRedaction.Tests.ps1')
             LiveValidation = 'NotRequired'
             LiveEvidence = @()
         }

@@ -12,7 +12,16 @@ $script:ResolveCgrGitHubApiReadResponse = {
 
     if ($Result.ExitCode -ne 0) {
         $errorText = Protect-CgrDiagnosticText -Text ([string] $Result.ErrorText)
-        if ($AllowNotFound -and [string] $Result.ErrorText -match '404|Not Found') {
+        $httpStatusCode = if ($null -ne $Result.PSObject.Properties['HttpStatusCode']) {
+            $Result.HttpStatusCode
+        }
+        elseif ([string] $Result.ErrorText -match '(?i)\bHTTP\s+404\b') {
+            404
+        }
+        else {
+            0
+        }
+        if ($AllowNotFound -and $httpStatusCode -eq 404) {
             return [pscustomobject] @{
                 Status = 'NotFound'
                 Data = $null
@@ -105,8 +114,31 @@ function Invoke-CgrGitHubApiReadRequest {
         [int] $MaxServerRetryAfterSeconds = 60
     )
 
+    $remainingMilliseconds = [long] $MaxServerRetryAfterSeconds * 1000
     for ($attempt = 1; $attempt -le $MaxAttempts; $attempt++) {
-        $result = Invoke-CgrNativeCommand -FilePath 'gh' -ArgumentList $ArgumentList
+        $result = Invoke-CgrNativeCommand -FilePath 'gh' -ArgumentList (@($ArgumentList) + @('--include'))
+        $response = ConvertFrom-CgrGitHubApiHttpOutput -Lines @($result.Output)
+        $statusCode = $response.StatusCode
+        if (-not $response.HasHeaders -and [string] $result.ErrorText -match '(?i)\bHTTP\s+(?<code>[0-9]{3})\b') {
+            $statusCode = [int] $Matches['code']
+        }
+
+        if ($response.HasHeaders) {
+            $result.Output = @($response.Body)
+            if ($null -ne $result.PSObject.Properties['StandardOutput']) {
+                $result.StandardOutput = @($response.Body)
+            }
+            if ($statusCode -lt 200 -or $statusCode -ge 300) {
+                if ($result.ExitCode -eq 0) {
+                    $result.ExitCode = 1
+                }
+                if ([string]::IsNullOrWhiteSpace([string] $result.ErrorText)) {
+                    $result.ErrorText = "HTTP $statusCode"
+                }
+            }
+        }
+
+        $result | Add-Member -NotePropertyName HttpStatusCode -NotePropertyValue $statusCode -Force
         $result | Add-Member -NotePropertyName RetryAttempts -NotePropertyValue $attempt -Force
         $result | Add-Member -NotePropertyName RetryDiagnostic -NotePropertyValue $null -Force
 
@@ -114,42 +146,33 @@ function Invoke-CgrGitHubApiReadRequest {
             return $result
         }
 
-        $errorText = [string] $result.ErrorText
-        $retryable = $errorText -match '(?i)(HTTP\s+(429|502|503|504)\b|secondary rate limit|rate limit exceeded|abuse detection|connection (was )?reset|connection timed out|temporary failure|TLS handshake timeout|server disconnected|unexpected EOF)'
-        if (-not $retryable -or $attempt -ge $MaxAttempts) {
+        # Partial pages are never returned as a successful read or reused for a retry.
+        $result.Output = @()
+        if ($null -ne $result.PSObject.Properties['StandardOutput']) {
+            $result.StandardOutput = @()
+        }
+        if ($attempt -ge $MaxAttempts) {
             return $result
         }
 
-        $retryAfterSeconds = $null
-        $retryAfterMatch = [regex]::Match(
-            $errorText,
-            '(?im)(?:Retry-After\s*[:=]\s*|retry after\s+)(?<seconds>\d+)\s*(?:seconds?)?'
-        )
-        if ($retryAfterMatch.Success) {
-            $retryAfterSeconds = [int] $retryAfterMatch.Groups['seconds'].Value
+        $decisionParameters = @{
+            StatusCode = $statusCode
+            Headers = $response.Headers
+            ErrorText = [string] $result.ErrorText
+            Attempt = $attempt
+            BaseDelayMilliseconds = $BaseDelayMilliseconds
+            MaxDelayMilliseconds = $MaxDelayMilliseconds
+            RemainingMilliseconds = $remainingMilliseconds
+            WaitBudgetSeconds = $MaxServerRetryAfterSeconds
+            Now = [DateTimeOffset] (Get-Date -AsUTC)
+        }
+        $decision = Get-CgrGitHubApiRetryDecision @decisionParameters
+        $result.RetryDiagnostic = $decision.Diagnostic
+        if (-not $decision.Retry) {
+            return $result
         }
 
-        if ($null -ne $retryAfterSeconds) {
-            if ($retryAfterSeconds -gt $MaxServerRetryAfterSeconds) {
-                $result.RetryDiagnostic = "Automatic retry was not attempted because the server requested a $retryAfterSeconds second delay, exceeding the $MaxServerRetryAfterSeconds second automatic-wait limit."
-                return $result
-            }
-
-            $delayMilliseconds = $retryAfterSeconds * 1000
-        }
-        else {
-            $exponentialDelay = [Math]::Min(
-                $MaxDelayMilliseconds,
-                $BaseDelayMilliseconds * [Math]::Pow(2, $attempt - 1)
-            )
-            $jitterCeiling = [Math]::Max(1, [int] [Math]::Ceiling($BaseDelayMilliseconds / 4))
-            $jitterMilliseconds = Get-Random -Minimum 0 -Maximum ($jitterCeiling + 1)
-            $delayMilliseconds = [int] [Math]::Min(
-                $MaxDelayMilliseconds,
-                $exponentialDelay + $jitterMilliseconds
-            )
-        }
-
-        Start-Sleep -Milliseconds $delayMilliseconds
+        Start-Sleep -Milliseconds $decision.DelayMilliseconds
+        $remainingMilliseconds -= $decision.DelayMilliseconds
     }
 }

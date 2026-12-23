@@ -66,14 +66,15 @@ Describe 'GitHub API adapter contracts' {
     It 'honors a surfaced Retry-After value for a retryable read' {
         InModuleScope CopyGitHubRepo {
             $script:readAttempt = 0
+            Mock Get-Random { 0 }
             Mock Start-Sleep {}
             Mock Invoke-CgrNativeCommand {
                 $script:readAttempt++
                 if ($script:readAttempt -eq 1) {
                     return [pscustomobject] @{
                         ExitCode = 1
-                        Output = @()
-                        ErrorText = 'HTTP 429: rate limit exceeded Retry-After: 1'
+                        Output = @('HTTP/1.1 429 Too Many Requests', 'Retry-After: 1', '', '{"message":"rate limit exceeded"}')
+                        ErrorText = 'HTTP 429: rate limit exceeded'
                     }
                 }
 
@@ -94,8 +95,8 @@ Describe 'GitHub API adapter contracts' {
             Mock Invoke-CgrNativeCommand {
                 [pscustomobject] @{
                     ExitCode = 1
-                    Output = @()
-                    ErrorText = 'HTTP 429: rate limit exceeded Retry-After: 120'
+                    Output = @('HTTP/1.1 429 Too Many Requests', 'Retry-After: 120', '', '{"message":"rate limit exceeded"}')
+                    ErrorText = 'HTTP 429: rate limit exceeded'
                 }
             }
 
@@ -108,7 +109,7 @@ Describe 'GitHub API adapter contracts' {
             }
 
             $caught.FullyQualifiedErrorId | Should -BeLike 'GitHubApiRequestFailed*'
-            $caught.Exception.Message | Should -Match 'requested a 120 second delay'
+            $caught.Exception.Message | Should -Match 'required 120 second delay'
             $caught.Exception.Message | Should -Match '60 second automatic-wait limit'
             Should -Invoke Invoke-CgrNativeCommand -Times 1
             Should -Invoke Start-Sleep -Times 0

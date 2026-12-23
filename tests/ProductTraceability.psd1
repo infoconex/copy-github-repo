@@ -279,6 +279,12 @@
             LiveEvidence = @()
             LiveReason = 'Raw Ctrl+C and hard process termination are host and operating-system dependent and are not portable blocking E2E assertions.'
         }
+        'SCN-DIST-RECOVERY-01' = @{
+            Classification = 'Required'
+            AutomatedEvidence = @('tests/integration/InstallerRecovery.Tests.ps1', 'tests/contract/ReleasePackaging.Tests.ps1')
+            LiveValidation = 'NotRequired'
+            LiveEvidence = @()
+        }
         'SCN-DIST-VALIDATION-01' = @{
             Classification = 'Required'
             AutomatedEvidence = @('tests/contract/GalleryPackageContract.Tests.ps1', 'tests/contract/PowerShellGalleryRelease.Tests.ps1')

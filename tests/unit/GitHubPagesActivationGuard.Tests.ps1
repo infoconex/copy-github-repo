@@ -1,205 +1,144 @@
 BeforeAll {
     $repositoryRoot = Split-Path -Parent $PSScriptRoot
-    $modulePath = Join-Path $repositoryRoot 'src/CopyGitHubRepo/CopyGitHubRepo.psd1'
-    Import-Module $modulePath -Force
+    Import-Module (Join-Path $repositoryRoot 'src/CopyGitHubRepo/CopyGitHubRepo.psd1') -Force
 }
 
-Describe 'GitHub Pages workflow activation guard' {
-    It 'disables and verifies Actions on a fresh destination before repository creation returns when Pages restoration is reviewed' {
+Describe 'Reviewed workflow activation policy' {
+    It 'inventories Snapshot and release checkpoint trees without using current branch names as authority' {
         InModuleScope CopyGitHubRepo {
-            $script:CgrPagesWorkflowActivationGuardRequested = $true
-            $script:activationEvents = [System.Collections.Generic.List[string]]::new()
-            Mock Send-CgrActivityEvent {}
+            $headTree = 'a' * 40
+            $releaseTree = 'b' * 40
+            $source = [pscustomobject] @{ FullName = 'acme/source' }
+            $state = [pscustomobject] @{ ContentMode = 'Snapshot'; DefaultBranch = 'main'; TreeSha = $headTree }
+            $checkpoints = [pscustomobject] @{ Checkpoints = @([pscustomobject] @{ SourceCommitSha = ('c' * 40); SourceTreeSha = $releaseTree }) }
             Mock Get-CgrGitHubApi {
-                if ($Path -eq 'users/acme') { return [pscustomobject] @{ type = 'Organization' } }
-                $script:activationEvents.Add('VerifyGuard')
-                [pscustomobject] @{ enabled = $false }
-            }
-            Mock Get-CgrRepository {
-                [pscustomobject] @{ Id = 20L; NodeId = 'R_destination'; FullName = 'acme/destination' }
-            }
-            Mock Invoke-CgrGitHubApiMutation {
-                if ($Method -eq 'POST') {
-                    $script:activationEvents.Add('CreateRepository')
-                    return [pscustomobject] @{ id = 20L; node_id = 'R_destination'; full_name = 'acme/destination' }
+                if ($Path -like "*$headTree*") {
+                    return [pscustomobject] @{ sha = $headTree; truncated = $false; tree = @([pscustomobject] @{ path = 'README.md' }) }
                 }
-                $script:activationEvents.Add('GuardActions')
-            }
-
-            $result = New-CgrGitHubRepository -Repository 'acme/destination' -Visibility public
-
-            $result.FullName | Should -Be 'acme/destination'
-            ($script:activationEvents -join ',') | Should -Be 'CreateRepository,GuardActions,VerifyGuard'
-            Should -Invoke Invoke-CgrGitHubApiMutation -Times 1 -ParameterFilter {
-                $Method -eq 'PUT' -and $Path -eq '/repos/acme/destination/actions/permissions' -and $Body.enabled -eq $false
-            }
-            Remove-Variable -Name CgrPagesWorkflowActivationGuardRequested -Scope Script -ErrorAction SilentlyContinue
-        }
-    }
-
-    It 'fails closed before publication when the activation guard cannot be verified' {
-        InModuleScope CopyGitHubRepo {
-            $script:CgrPagesWorkflowActivationGuardRequested = $true
-            Mock Send-CgrActivityEvent {}
-            Mock Get-CgrGitHubApi {
-                if ($Path -eq 'users/acme') { return [pscustomobject] @{ type = 'Organization' } }
-                [pscustomobject] @{ enabled = $true }
-            }
-            Mock Get-CgrRepository { [pscustomobject] @{ Id = 20L; NodeId = 'R_destination'; FullName = 'acme/destination' } }
-            Mock Invoke-CgrGitHubApiMutation {
-                if ($Method -eq 'POST') { return [pscustomobject] @{ id = 20L; node_id = 'R_destination'; full_name = 'acme/destination' } }
-            }
-
-            { New-CgrGitHubRepository -Repository 'acme/destination' -Visibility public } |
-                Should -Throw -ErrorId 'PagesWorkflowActivationGuardVerificationFailed,New-CgrGitHubRepository'
-
-            Remove-Variable -Name CgrPagesWorkflowActivationGuardRequested -Scope Script -ErrorAction SilentlyContinue
-        }
-    }
-
-    It 'requires an explicit Boolean false to verify the disabled guard' {
-        InModuleScope CopyGitHubRepo {
-            $script:CgrPagesWorkflowActivationGuardRequested = $true
-            Mock Send-CgrActivityEvent {}
-            Mock Get-CgrGitHubApi {
-                if ($Path -eq 'users/acme') { return [pscustomobject] @{ type = 'Organization' } }
-                return $script:permissionReadback
-            }
-            Mock Get-CgrRepository { [pscustomobject] @{ Id = 20L; NodeId = 'R_destination'; FullName = 'acme/destination' } }
-            Mock Invoke-CgrGitHubApiMutation {
-                if ($Method -eq 'POST') { return [pscustomobject] @{ id = 20L; node_id = 'R_destination'; full_name = 'acme/destination' } }
-            }
-
-            try {
-                $cases = @(
-                    [pscustomobject] @{}
-                    [pscustomobject] @{ enabled = $null }
-                    [pscustomobject] @{ enabled = 'false' }
-                    [pscustomobject] @{ enabled = 0 }
-                    [pscustomobject] @{ enabled = $true }
-                    [pscustomobject] @{ enabled = @($false) }
-                )
-                foreach ($readback in $cases) {
-                    $script:permissionReadback = $readback
-                    { New-CgrGitHubRepository -Repository 'acme/destination' -Visibility public } |
-                        Should -Throw -ErrorId 'PagesWorkflowActivationGuardVerificationFailed,New-CgrGitHubRepository'
+                if ($Path -like "*$releaseTree*") {
+                    $entries = @(
+                        [pscustomobject] @{ path = '.github/workflows/publish.yaml' }
+                        [pscustomobject] @{ path = '.github/workflows/nested/ignore.yml' }
+                    )
+                    return [pscustomobject] @{ sha = $releaseTree; truncated = $false; tree = $entries }
                 }
+                throw "Unexpected API path $Path"
             }
-            finally {
-                Remove-Variable -Name CgrPagesWorkflowActivationGuardRequested -Scope Script -ErrorAction SilentlyContinue
-                Remove-Variable -Name permissionReadback -Scope Script -ErrorAction SilentlyContinue
-            }
+            $plan = Get-CgrWorkflowActivationPlan -SourceRepository $source -SourceState $state -ReleaseCheckpointPlan $checkpoints
+            $plan.HasWorkflows | Should -BeTrue
+            $plan.Inventory.Count | Should -Be 2
+            $plan.Inventory[0].WorkflowPaths.Count | Should -Be 0
+            $plan.Inventory[1].WorkflowPaths | Should -Be '.github/workflows/publish.yaml'
+            $plan.AllowWorkflowActivation | Should -BeFalse
+            Should -Invoke Get-CgrGitHubApi -Times 2 -Exactly
         }
     }
 
-    It 'requires an explicit Boolean true to verify guard release' {
+    It 'resolves reviewed FullHistory branch and annotated tag trees' {
         InModuleScope CopyGitHubRepo {
-            Mock Invoke-CgrGitHubApiMutation {}
-            Mock Get-CgrGitHubApi { $script:permissionReadback }
-            $destination = [pscustomobject] @{ FullName = 'acme/destination' }
-            try {
-                $cases = @(
-                    [pscustomobject] @{}
-                    [pscustomobject] @{ enabled = $null }
-                    [pscustomobject] @{ enabled = 'true' }
-                    [pscustomobject] @{ enabled = 1 }
-                    [pscustomobject] @{ enabled = $false }
-                    [pscustomobject] @{ enabled = @($true) }
-                )
-                foreach ($readback in $cases) {
-                    $script:permissionReadback = $readback
-                    { Enable-CgrPagesWorkflowActivationAfterRestore -DestinationRepository $destination } |
-                        Should -Throw -ErrorId 'PagesWorkflowActivationGuardReleaseFailed'
-                }
-                $script:permissionReadback = [pscustomobject] @{ enabled = $true }
-                { Enable-CgrPagesWorkflowActivationAfterRestore -DestinationRepository $destination } | Should -Not -Throw
+            $branchTree = 'a' * 40
+            $tagTree = 'b' * 40
+            $tag = 'c' * 40
+            $commit = 'd' * 40
+            $source = [pscustomobject] @{ FullName = 'acme/source' }
+            $state = [pscustomobject] @{
+                ContentMode = 'FullHistory'
+                BranchTrees = @("refs/heads/main $branchTree")
+                Refs = @("refs/heads/main $('e' * 40)", "refs/tags/v1 $tag")
             }
-            finally {
-                Remove-Variable -Name permissionReadback -Scope Script -ErrorAction SilentlyContinue
-            }
-        }
-    }
-
-    It 'does not alter Actions when Pages restoration was not requested' {
-        InModuleScope CopyGitHubRepo {
-            Remove-Variable -Name CgrPagesWorkflowActivationGuardRequested -Scope Script -ErrorAction SilentlyContinue
-            Mock Send-CgrActivityEvent {}
             Mock Get-CgrGitHubApi {
-                if ($Path -eq 'users/acme') { return [pscustomobject] @{ type = 'Organization' } }
-                throw 'must not read Actions permissions'
+                if ($Path -like '*/git/ref/tags/v1') { return [pscustomobject] @{ object = [pscustomobject] @{ type = 'tag'; sha = $tag } } }
+                if ($Path -like "*/git/tags/$tag") { return [pscustomobject] @{ sha = $tag; object = [pscustomobject] @{ type = 'commit'; sha = $commit } } }
+                if ($Path -like "*/git/commits/$commit") { return [pscustomobject] @{ sha = $commit; tree = [pscustomobject] @{ sha = $tagTree } } }
+                if ($Path -like "*$branchTree*") { return [pscustomobject] @{ sha = $branchTree; truncated = $false; tree = @([pscustomobject] @{ path = 'README.md' }) } }
+                if ($Path -like "*$tagTree*") { return [pscustomobject] @{ sha = $tagTree; truncated = $false; tree = @([pscustomobject] @{ path = '.github/workflows/release.yml' }) } }
+                throw "Unexpected API path $Path"
             }
-            Mock Get-CgrRepository { [pscustomobject] @{ Id = 20L; NodeId = 'R_destination'; FullName = 'acme/destination' } }
-            Mock Invoke-CgrGitHubApiMutation {
-                if ($Method -eq 'POST') { return [pscustomobject] @{ id = 20L; node_id = 'R_destination'; full_name = 'acme/destination' } }
-                throw 'must not change Actions'
-            }
-
-            New-CgrGitHubRepository -Repository 'acme/destination' -Visibility public | Out-Null
-
-            Should -Invoke Invoke-CgrGitHubApiMutation -Times 1 -Exactly -ParameterFilter { $Method -eq 'POST' }
-            Should -Invoke Invoke-CgrGitHubApiMutation -Times 0 -ParameterFilter { $Method -eq 'PUT' }
-            Should -Invoke Get-CgrGitHubApi -Times 0 -ParameterFilter { $Path -like '*actions/permissions' }
+            $plan = Get-CgrWorkflowActivationPlan -SourceRepository $source -SourceState $state -AllowWorkflowActivation
+            $plan.HasWorkflows | Should -BeTrue
+            $plan.Inventory[1].TreeSha | Should -Be $tagTree
+            $plan.AllowWorkflowActivation | Should -BeTrue
         }
     }
 
-    It 'carries the reviewed guard across every migration dispatch path and restores prior execution context afterward' {
+    It 'rejects truncated or unverifiable trees and permission state' {
         InModuleScope CopyGitHubRepo {
             $source = [pscustomobject] @{ FullName = 'acme/source' }
-            $sourceState = [pscustomobject] @{ RepositoryId = 1 }
-            $script:observedPagesGuard = [System.Collections.Generic.List[string]]::new()
+            $state = [pscustomobject] @{ ContentMode = 'Snapshot'; DefaultBranch = 'main'; TreeSha = ('a' * 40) }
+            Mock Get-CgrGitHubApi { [pscustomobject] @{ sha = ('a' * 40); truncated = $true; tree = @() } }
+            { Get-CgrWorkflowActivationPlan -SourceRepository $source -SourceState $state } | Should -Throw '*complete reviewed Git tree*'
+            foreach ($value in @($null, 'false', 0)) {
+                $script:readback = [pscustomobject] @{ enabled = $value }
+                Mock Get-CgrGitHubApi { $script:readback }
+                { Get-CgrActionsEnabled -Repository 'acme/destination' } | Should -Throw '*Boolean*'
+            }
+            Remove-Variable readback -Scope Script -ErrorAction SilentlyContinue
+        }
+    }
 
-            Mock Assert-CgrApprovedSourceState {}
-            Mock Assert-CgrLocalResourcePreflight {}
-            Mock Assert-CgrSameNameReplacementConfirmation {}
-            Mock Assert-CgrExistingDestinationReplacementConfirmation {}
-            Mock Get-CgrRepository { [pscustomobject] @{ FullName = 'acme/destination'; Id = 2L; NodeId = 'DEST' } }
-            Mock New-CgrGitHubRepository {
-                $value = Get-Variable -Name CgrPagesWorkflowActivationGuardRequested -Scope Script -ErrorAction SilentlyContinue
-                $script:observedPagesGuard.Add("New:$([bool] $value.Value)")
-                [pscustomobject] @{ FullName = 'acme/destination' }
+    It 'refuses unapproved activation, pauses with consent and enables only after verification' {
+        InModuleScope CopyGitHubRepo {
+            $destination = [pscustomobject] @{ FullName = 'acme/destination'; Id = 20L; NodeId = 'R_dest' }
+            $policy = [pscustomobject] @{ SchemaVersion = 1; Inventory = @('reviewed'); HasWorkflows = $true; AllowWorkflowActivation = $false; OriginalActionsEnabled = $null; PagesRequiresActions = $false }
+            $plan = [pscustomobject] @{ WorkflowActivation = $policy }
+            $script:enabled = $true
+            $script:mutations = [System.Collections.Generic.List[bool]]::new()
+            Mock Get-CgrActionsEnabled { $script:enabled }
+            Mock Set-CgrActionsEnabled { $script:enabled = $Enabled; $script:mutations.Add($Enabled) }
+            try {
+                { Initialize-CgrWorkflowActivationGuard -Plan $plan -DestinationRepository $destination } | Should -Throw '*explicitly*'
+                $script:mutations.Count | Should -Be 0
+                $policy.AllowWorkflowActivation = $true
+                $guard = Initialize-CgrWorkflowActivationGuard -Plan $plan -DestinationRepository $destination
+                $guard.Paused | Should -BeTrue
+                $pending = Complete-CgrWorkflowActivationGuard -Guard $guard -DestinationRepository $destination -VerificationSucceeded $false
+                $pending.Status | Should -Be 'PendingVerification'
+                $script:enabled | Should -BeFalse
+                $done = Complete-CgrWorkflowActivationGuard -Guard $guard -DestinationRepository $destination -VerificationSucceeded $true
+                $done.Status | Should -Be 'EnabledAndVerified'
+                ($script:mutations -join ',') | Should -Be 'False,True'
             }
-            Mock Invoke-CgrNewDestinationSnapshot { [pscustomobject] @{ Status = 'Snapshot' } }
-            Mock Invoke-CgrNewDestinationFullHistory { [pscustomobject] @{ Status = 'FullHistory' } }
-            Mock Invoke-CgrSameNameSnapshotReplacement {
-                $value = Get-Variable -Name CgrPagesWorkflowActivationGuardRequested -Scope Script -ErrorAction SilentlyContinue
-                $script:observedPagesGuard.Add("SameSnapshot:$([bool] $value.Value)")
-                [pscustomobject] @{ Status = 'SameSnapshot' }
-            }
-            Mock Invoke-CgrSameNameFullHistoryReplacement {
-                $value = Get-Variable -Name CgrPagesWorkflowActivationGuardRequested -Scope Script -ErrorAction SilentlyContinue
-                $script:observedPagesGuard.Add("SameFullHistory:$([bool] $value.Value)")
-                [pscustomobject] @{ Status = 'SameFullHistory' }
-            }
-            Mock Invoke-CgrExistingDestinationReplacement {
-                $value = Get-Variable -Name CgrPagesWorkflowActivationGuardRequested -Scope Script -ErrorAction SilentlyContinue
-                $script:observedPagesGuard.Add("Existing:$([bool] $value.Value)")
-                [pscustomobject] @{ Status = 'Existing' }
-            }
+            finally { Remove-Variable enabled, mutations -Scope Script -ErrorAction SilentlyContinue }
+        }
+    }
 
-            foreach ($case in @(
-                    @{ Mode = 'NewDestination'; ContentMode = 'Snapshot' },
-                    @{ Mode = 'NewDestination'; ContentMode = 'FullHistory' },
-                    @{ Mode = 'SameNameReplacement'; ContentMode = 'Snapshot' },
-                    @{ Mode = 'SameNameReplacement'; ContentMode = 'FullHistory' },
-                    @{ Mode = 'ExistingDestinationReplacement'; ContentMode = 'Snapshot' },
-                    @{ Mode = 'ExistingDestinationReplacement'; ContentMode = 'FullHistory' }
-                )) {
-                $plan = [pscustomobject] @{
-                    SourceState = $sourceState
-                    ArchiveRepository = 'acme/destination-archive'
-                    DestinationState = [pscustomobject] @{ Repository = 'acme/destination'; RepositoryId = 2L; RepositoryNodeId = 'DEST'; ArchiveRepository = 'acme/destination-archive' }
-                    SourceRepository = 'acme/source'
-                    DestinationRepository = 'acme/destination'
-                    DestinationVisibility = 'public'
-                    Mode = $case.Mode
-                    ContentMode = $case.ContentMode
-                    RestorePages = $true
-                }
-                Invoke-CgrApprovedMigrationPlan -Plan $plan -SourceRepository $source -SameNameConfirmation 'approved' -ExistingDestinationConfirmation 'approved' | Out-Null
+    It 'preserves previously disabled Actions and rejects workflow Pages without separate consent' {
+        InModuleScope CopyGitHubRepo {
+            $destination = [pscustomobject] @{ FullName = 'acme/destination'; Id = 20L; NodeId = 'R_dest' }
+            $policy = [pscustomobject] @{
+                SchemaVersion = 1; Inventory = @('reviewed'); HasWorkflows = $true
+                AllowWorkflowActivation = $true; OriginalActionsEnabled = $false; PagesRequiresActions = $false
             }
+            $plan = [pscustomobject] @{ WorkflowActivation = $policy }
+            Mock Get-CgrActionsEnabled { $false }
+            Mock Set-CgrActionsEnabled { throw 'Must preserve disabled Actions' }
+            $guard = Initialize-CgrWorkflowActivationGuard -Plan $plan -DestinationRepository $destination
+            $result = Complete-CgrWorkflowActivationGuard -Guard $guard -DestinationRepository $destination -VerificationSucceeded $true
+            $result.Status | Should -Be 'PreservedDisabled'
+            Should -Invoke Set-CgrActionsEnabled -Times 0 -Exactly
 
-            ($script:observedPagesGuard -join ',') | Should -Be 'New:True,New:True,SameSnapshot:True,SameFullHistory:True,Existing:True,Existing:True'
-            Get-Variable -Name CgrPagesWorkflowActivationGuardRequested -Scope Script -ErrorAction SilentlyContinue | Should -BeNullOrEmpty
+            $source = [pscustomobject] @{ FullName = 'acme/source' }
+            $state = [pscustomobject] @{ ContentMode = 'Snapshot'; DefaultBranch = 'main'; TreeSha = ('a' * 40) }
+            $pages = [pscustomobject] @{ Configured = $true; BuildType = 'workflow' }
+            Mock Get-CgrGitHubApi { [pscustomobject] @{ sha = ('a' * 40); truncated = $false; tree = @([pscustomobject] @{ path = 'README.md' }) } }
+            { Get-CgrWorkflowActivationPlan -SourceRepository $source -SourceState $state -PagesPlan $pages } | Should -Throw '*explicit workflow activation consent*'
+            Mock Get-CgrActionsEnabled { $false }
+            { Get-CgrWorkflowActivationPlan -SourceRepository $source -SourceState $state -PagesPlan $pages -AllowWorkflowActivation -ExistingDestinationRepository 'acme/destination' } | Should -Throw '*eligible destination*'
+        }
+    }
+
+    It 'leaves repositories without workflows unchanged and detects unexpected activation' {
+        InModuleScope CopyGitHubRepo {
+            $destination = [pscustomobject] @{ FullName = 'acme/destination'; Id = 20L; NodeId = 'R_dest' }
+            $policy = [pscustomobject] @{ SchemaVersion = 1; Inventory = @('reviewed'); HasWorkflows = $false; AllowWorkflowActivation = $false; OriginalActionsEnabled = $null; PagesRequiresActions = $false }
+            $plan = [pscustomobject] @{ WorkflowActivation = $policy }
+            Mock Get-CgrActionsEnabled { throw 'No permission change is required' }
+            $guard = Initialize-CgrWorkflowActivationGuard -Plan $plan -DestinationRepository $destination
+            (Complete-CgrWorkflowActivationGuard -Guard $guard -DestinationRepository $destination -VerificationSucceeded $true).Status | Should -Be 'NotRequired'
+            $guard.Required = $true
+            $guard.Paused = $true
+            Mock Get-CgrActionsEnabled { $true }
+            { Complete-CgrWorkflowActivationGuard -Guard $guard -DestinationRepository $destination -VerificationSucceeded $true } | Should -Throw '*became enabled*'
         }
     }
 }

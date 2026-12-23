@@ -5,6 +5,15 @@ BeforeAll {
 }
 
 Describe 'CopyGitHubRepo module' {
+    BeforeEach {
+        Mock Get-CgrWorkflowActivationPlan -ModuleName CopyGitHubRepo {
+            [pscustomobject] @{
+                SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = [bool] $AllowWorkflowActivation
+                OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false
+            }
+        }
+    }
+
     It 'has a valid module manifest' {
         Test-ModuleManifest -Path $script:modulePath | Should -Not -BeNullOrEmpty
     }
@@ -29,6 +38,15 @@ Describe 'CopyGitHubRepo module' {
 
 InModuleScope CopyGitHubRepo {
     Describe 'Repository copy planning' {
+        BeforeEach {
+            Mock Get-CgrWorkflowActivationPlan -ModuleName CopyGitHubRepo {
+                [pscustomobject] @{
+                    SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = [bool] $AllowWorkflowActivation
+                    OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false
+                }
+            }
+        }
+
         BeforeEach {
             $script:prerequisites = [pscustomobject] @{
                 Git = [pscustomobject] @{ Found = $true }
@@ -146,6 +164,15 @@ InModuleScope CopyGitHubRepo {
 
     Describe 'Public repository copy execution safety' {
         BeforeEach {
+            Mock Get-CgrWorkflowActivationPlan -ModuleName CopyGitHubRepo {
+                [pscustomobject] @{
+                    SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = [bool] $AllowWorkflowActivation
+                    OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false
+                }
+            }
+        }
+
+        BeforeEach {
             $script:prerequisites = [pscustomobject] @{
                 Git = [pscustomobject] @{ Found = $true }
                 GitHubCli = [pscustomobject] @{ Found = $true }
@@ -239,12 +266,11 @@ InModuleScope CopyGitHubRepo {
             Should -Invoke Invoke-CgrApprovedMigrationPlan -Times 1 -Exactly -ParameterFilter { $Plan.DestinationVisibility -eq 'private' }
         }
 
-        It 'executes reviewed Pages restoration while continuing to reject generic Actions activation' {
-            Copy-GitHubRepository -SourceRepository infoconex/source -DestinationRepository infoconex/destination -RestorePages -Confirm:$false | Out-Null
-            Should -Invoke Invoke-CgrApprovedMigrationPlan -Times 1 -Exactly -ParameterFilter { $Plan.RestorePages }
-
-            { Copy-GitHubRepository -SourceRepository infoconex/source -DestinationRepository infoconex/destination -EnableActionsAfterMigration -Confirm:$false } |
-                Should -Throw -ErrorId 'EnableActionsAfterMigrationExecutionNotImplemented,Copy-GitHubRepository'
+        It 'passes explicit workflow activation consent through the approved plan' {
+            Copy-GitHubRepository -SourceRepository infoconex/source -DestinationRepository infoconex/destination -RestorePages -AllowWorkflowActivation -Confirm:$false | Out-Null
+            Should -Invoke Invoke-CgrApprovedMigrationPlan -Times 1 -Exactly -ParameterFilter {
+                $Plan.RestorePages -and $Plan.EnableActionsAfterMigration -and $Plan.WorkflowActivation.AllowWorkflowActivation
+            }
         }
 
         It 'requires exact same-name confirmation even when Confirm is explicitly disabled' {
@@ -273,6 +299,15 @@ InModuleScope CopyGitHubRepo {
     }
 
     Describe 'Prerequisite failures' {
+        BeforeEach {
+            Mock Get-CgrWorkflowActivationPlan -ModuleName CopyGitHubRepo {
+                [pscustomobject] @{
+                    SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = [bool] $AllowWorkflowActivation
+                    OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false
+                }
+            }
+        }
+
         It 'fails clearly when GitHub CLI is missing' {
             Mock Get-CgrPrerequisiteStatus {
                 [pscustomobject] @{

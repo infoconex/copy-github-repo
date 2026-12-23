@@ -5,7 +5,7 @@ BeforeAll {
 }
 
 Describe 'Wizard GitHub Pages restoration' {
-    It 'opts into Pages, reviews Actions-based evidence, and delegates the exact reviewed plan' {
+    It 'requires separate workflow consent for Actions-based Pages and delegates the reviewed plan' {
         InModuleScope CopyGitHubRepo {
             $source = [pscustomobject] @{ FullName = 'infoconex/source'; Owner = 'infoconex'; Visibility = 'public' }
             $plan = [pscustomobject] @{
@@ -40,14 +40,14 @@ Describe 'Wizard GitHub Pages restoration' {
             Mock Read-CgrWizardRepositoryName { ConvertTo-CgrWizardNavigationResult -Action Next -Value 'infoconex/destination' }
             Mock Read-CgrWizardChoice { ConvertTo-CgrWizardNavigationResult -Action Next -Value 'FullHistory' } -ParameterFilter { $Title -eq 'Content mode' }
             Mock Read-CgrWizardChoice { ConvertTo-CgrWizardNavigationResult -Action Next -Value 'public' } -ParameterFilter { $Title -eq 'Destination visibility' }
-            Mock Read-CgrWizardChoice { ConvertTo-CgrWizardNavigationResult -Action Next -Value 'Restore settings + GitHub Pages' } -ParameterFilter { $Title -eq 'Supported repository settings' }
+            Mock Read-CgrWizardChoice { ConvertTo-CgrWizardNavigationResult -Action Next -Value 'Restore settings + GitHub Pages + allow workflow activation' } -ParameterFilter { $Title -eq 'Supported repository settings' }
             Mock Read-CgrWizardChoice { ConvertTo-CgrWizardNavigationResult -Action Next -Value 'Execute' } -ParameterFilter { $Title -eq 'Repository copy plan' }
             Mock Copy-GitHubRepository { $plan } -ParameterFilter { $PlanOnly }
             Mock Invoke-CgrApprovedMigrationPlan { [pscustomobject] @{ Status = 'Completed'; Plan = $Plan; CompletedSteps = @() } }
 
             Invoke-CgrRepositoryCopyWizard -HostName github.com -ExecutionGuard { $true } | Out-Null
 
-            Should -Invoke Copy-GitHubRepository -Times 1 -Exactly -ParameterFilter { $PlanOnly -and $RestorePages -and -not $SkipSettings }
+            Should -Invoke Copy-GitHubRepository -Times 1 -Exactly -ParameterFilter { $PlanOnly -and $RestorePages -and $EnableActionsAfterMigration -and -not $SkipSettings }
             Should -Invoke Invoke-CgrApprovedMigrationPlan -Times 1 -Exactly -ParameterFilter { [object]::ReferenceEquals($Plan, $plan) }
             Should -Invoke Write-CgrWizardMessage -ParameterFilter { $Message -match 'GitHub Actions \(workflow-based Pages\)' }
             Should -Invoke Write-CgrWizardMessage -ParameterFilter { $Message -match 'Custom domain: docs\.example\.com' }

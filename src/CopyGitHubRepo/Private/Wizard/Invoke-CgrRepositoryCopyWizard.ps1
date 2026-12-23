@@ -74,6 +74,7 @@ function Invoke-CgrRepositoryCopyWizard {
     $destinationVisibility = $null
     $settingsBehavior = 'Restore'
     $restorePages = $false
+    $allowWorkflowActivation = $false
     $archiveRepositoryName = $null
     $sameNameConfirmation = $null
     $existingDestinationArchiveName = $null
@@ -215,9 +216,21 @@ function Invoke-CgrRepositoryCopyWizard {
                 else {
                     $settingsBehavior
                 }
+                if ($allowWorkflowActivation) { $currentSettingsChoice += ' + allow workflow activation' }
+                Write-CgrWizardMessage -Message 'Workflow activation consent permits a repository-wide Actions pause and later activation after verification.' -Style Hint
+                $settingsChoices = @(
+                    'Restore'
+                    'Skip'
+                    'Restore settings + GitHub Pages'
+                    'Skip settings + restore GitHub Pages'
+                    'Restore + allow workflow activation'
+                    'Skip + allow workflow activation'
+                    'Restore settings + GitHub Pages + allow workflow activation'
+                    'Skip settings + restore GitHub Pages + allow workflow activation'
+                )
                 $result = Read-CgrWizardChoice `
                     -Title 'Supported repository settings' `
-                    -Choices @('Restore', 'Skip', 'Restore settings + GitHub Pages', 'Skip settings + restore GitHub Pages') `
+                    -Choices $settingsChoices `
                     -DefaultValue Restore `
                     -CurrentValue $currentSettingsChoice `
                     -HelpTopic SupportedSettings `
@@ -228,6 +241,7 @@ function Invoke-CgrRepositoryCopyWizard {
                 $settingsChoice = [string] $result.Value
                 $settingsBehavior = if ($settingsChoice -like 'Skip*') { 'Skip' } else { 'Restore' }
                 $restorePages = $settingsChoice -match 'GitHub Pages'
+                $allowWorkflowActivation = $settingsChoice -match 'allow workflow activation'
                 $step = if ($destinationRepository -eq $sourceRepository.FullName) { 5 } else { 6 }
             }
 
@@ -364,6 +378,7 @@ function Invoke-CgrRepositoryCopyWizard {
                 if ($destinationVisibility -ne $sourceRepository.Visibility) { $planParameters.DestinationVisibility = $destinationVisibility }
                 if ($settingsBehavior -eq 'Skip') { $planParameters.SkipSettings = $true }
                 if ($restorePages) { $planParameters.RestorePages = $true }
+                if ($allowWorkflowActivation) { $planParameters.EnableActionsAfterMigration = $true }
                 if ($destinationRepository -eq $sourceRepository.FullName) {
                     $planParameters.ArchiveRepositoryName = $archiveRepositoryName
                 }

@@ -7,6 +7,7 @@ Describe 'FullHistory planned protection restoration' {
     It 'does not rediscover protection for an explicit non-captured new-destination plan' {
         InModuleScope CopyGitHubRepo {
             $plan = [pscustomobject] @{
+                WorkflowActivation = [pscustomobject] @{ SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = $false; OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false }
                 SourceRepository = 'acme/source'
                 SourceVisibility = 'private'
                 DestinationVisibility = 'private'
@@ -43,6 +44,7 @@ Describe 'FullHistory planned protection restoration' {
     It 'does not use legacy protection discovery when new-destination protection evidence is explicitly null' {
         InModuleScope CopyGitHubRepo {
             $plan = [pscustomobject] @{
+                WorkflowActivation = [pscustomobject] @{ SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = $false; OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false }
                 SourceRepository = 'acme/source'
                 SourceVisibility = 'private'
                 DestinationVisibility = 'private'
@@ -79,6 +81,7 @@ Describe 'FullHistory planned protection restoration' {
     It 'preserves legacy protection discovery only when the new-destination Protection property is absent' {
         InModuleScope CopyGitHubRepo {
             $plan = [pscustomobject] @{
+                WorkflowActivation = [pscustomobject] @{ SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = $false; OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false }
                 SourceRepository = 'acme/source'
                 SourceVisibility = 'private'
                 DestinationVisibility = 'private'
@@ -115,6 +118,7 @@ Describe 'FullHistory planned protection restoration' {
         InModuleScope CopyGitHubRepo {
             $plannedConfiguration = [pscustomobject] @{ Rulesets = @([pscustomobject] @{ Name = 'planned-ruleset' }); BranchProtection = $null; Unsupported = @() }
             $plan = [pscustomobject] @{
+                WorkflowActivation = [pscustomobject] @{ SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = $false; OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false }
                 SourceRepository = 'acme/source'
                 SourceVisibility = 'private'
                 DestinationVisibility = 'private'
@@ -153,6 +157,7 @@ Describe 'FullHistory planned protection restoration' {
         InModuleScope CopyGitHubRepo {
             $sourceState = [pscustomobject] @{ Refs = @('refs/heads/main 1111111111111111111111111111111111111111'); ReachableCommitCount = 1 }
             $plan = [pscustomobject] @{
+                WorkflowActivation = [pscustomobject] @{ SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = $false; OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false }
                 SourceRepository = 'acme/source'
                 ArchiveRepository = 'acme/source-archive'
                 DestinationRepository = 'acme/source'
@@ -199,6 +204,7 @@ Describe 'FullHistory planned protection restoration' {
         InModuleScope CopyGitHubRepo {
             $sourceState = [pscustomobject] @{ Refs = @('refs/heads/main 1111111111111111111111111111111111111111'); ReachableCommitCount = 1 }
             $plan = [pscustomobject] @{
+                WorkflowActivation = [pscustomobject] @{ SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = $false; OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false }
                 SourceRepository = 'acme/source'
                 ArchiveRepository = 'acme/source-archive'
                 DestinationRepository = 'acme/source'
@@ -245,6 +251,7 @@ Describe 'FullHistory planned protection restoration' {
         InModuleScope CopyGitHubRepo {
             $sourceState = [pscustomobject] @{ Refs = @('refs/heads/main 1111111111111111111111111111111111111111'); ReachableCommitCount = 1 }
             $plan = [pscustomobject] @{
+                WorkflowActivation = [pscustomobject] @{ SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = $false; OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false }
                 SourceRepository = 'acme/source'
                 ArchiveRepository = 'acme/source-archive'
                 DestinationRepository = 'acme/source'
@@ -291,6 +298,7 @@ Describe 'FullHistory planned protection restoration' {
             $plannedConfiguration = [pscustomobject] @{ Rulesets = @([pscustomobject] @{ Name = 'planned-ruleset' }); BranchProtection = $null; Unsupported = @() }
             $sourceState = [pscustomobject] @{ Refs = @('refs/heads/main 1111111111111111111111111111111111111111'); ReachableCommitCount = 1 }
             $plan = [pscustomobject] @{
+                WorkflowActivation = [pscustomobject] @{ SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = $false; OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false }
                 SourceRepository = 'acme/source'
                 ArchiveRepository = 'acme/source-archive'
                 DestinationRepository = 'acme/source'

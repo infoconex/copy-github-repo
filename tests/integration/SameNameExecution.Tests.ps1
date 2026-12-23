@@ -11,6 +11,7 @@ Describe 'Same-name replacement execution safety' {
             DefaultBranch = 'main'; CommitSha = 'source-commit'; TreeSha = 'matching-tree'; GitLfsObjectsAvailable = $false; GitLfsPointerFiles = @()
         }
         $script:plan = [pscustomobject] @{
+            WorkflowActivation = [pscustomobject] @{ SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = $false; OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false }
             SourceRepository = 'infoconex/source'; ArchiveRepository = 'infoconex/source-archive'; DestinationRepository = 'infoconex/source'
             SourceVisibility = 'private'; DestinationVisibility = 'private'; ContentMode = 'Snapshot'; SourceDefaultBranch = 'main'
             CommitMessage = 'Initial release'; SkipSettings = $true; SourceState = $script:sourceState

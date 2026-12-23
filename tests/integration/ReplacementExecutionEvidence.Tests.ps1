@@ -9,6 +9,7 @@ Describe 'Existing-destination replacement execution evidence' {
         InModuleScope CopyGitHubRepo {
             $sourceState = [pscustomobject] @{ ContentMode = 'Snapshot'; Repository = 'infoconex/source'; RepositoryId = 10L; DefaultBranch = 'main'; CommitSha = 'source-commit'; TreeSha = 'source-tree' }
             $plan = [pscustomobject] @{
+                WorkflowActivation = [pscustomobject] @{ SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = $false; OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false }
                 SourceRepository = 'infoconex/source'
                 DestinationRepository = 'infoconex/destination'
                 ArchiveRepository = 'infoconex/destination-archive'
@@ -68,6 +69,7 @@ Describe 'Existing-destination replacement execution evidence' {
     It 'stops before replacement creation when the archive does not retain original identity' {
         InModuleScope CopyGitHubRepo {
             $plan = [pscustomobject] @{
+                WorkflowActivation = [pscustomobject] @{ SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = $false; OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false }
                 SourceRepository = 'infoconex/source'
                 DestinationRepository = 'infoconex/destination'
                 ArchiveRepository = 'infoconex/archive'

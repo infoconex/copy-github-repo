@@ -5,6 +5,15 @@ BeforeAll {
 }
 
 Describe 'Existing destination archive and replace planning' {
+    BeforeEach {
+        Mock Get-CgrWorkflowActivationPlan -ModuleName CopyGitHubRepo {
+            [pscustomobject] @{
+                SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = [bool] $AllowWorkflowActivation
+                OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false
+            }
+        }
+    }
+
     It 'plans archive before replacement creation when an existing destination is explicitly preserved' {
         InModuleScope CopyGitHubRepo {
             $source = [pscustomobject] @{
@@ -66,9 +75,18 @@ Describe 'Existing destination archive and replace planning' {
 }
 
 Describe 'Existing destination archive and replace confirmation' {
+    BeforeEach {
+        Mock Get-CgrWorkflowActivationPlan -ModuleName CopyGitHubRepo {
+            [pscustomobject] @{
+                SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = [bool] $AllowWorkflowActivation
+                OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false
+            }
+        }
+    }
+
     It 'requires the exact destination archive and replacement names' {
         InModuleScope CopyGitHubRepo {
-            $plan = [pscustomobject] @{ DestinationRepository = 'infoconex/destination'; ArchiveRepository = 'infoconex/destination-archive' }
+            $plan = [pscustomobject] @{ WorkflowActivation = [pscustomobject] @{ SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = $false; OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false }; DestinationRepository = 'infoconex/destination'; ArchiveRepository = 'infoconex/destination-archive' }
             $expected = 'DESTINATION=infoconex/destination;ARCHIVE=infoconex/destination-archive;REPLACEMENT=infoconex/destination'
 
             Assert-CgrExistingDestinationReplacementConfirmation -Plan $plan -Confirmation $expected | Should -BeTrue
@@ -79,12 +97,22 @@ Describe 'Existing destination archive and replace confirmation' {
 }
 
 Describe 'Existing destination archive and replace recovery' {
+    BeforeEach {
+        Mock Get-CgrWorkflowActivationPlan -ModuleName CopyGitHubRepo {
+            [pscustomobject] @{
+                SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = [bool] $AllowWorkflowActivation
+                OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false
+            }
+        }
+    }
+
     It 'preserves the renamed destination and records recovery when replacement copy fails' {
         InModuleScope CopyGitHubRepo {
             $source = [pscustomobject] @{ FullName = 'infoconex/source'; Id = 10 }
             $existingDestination = [pscustomobject] @{ FullName = 'infoconex/destination'; Id = 20 }
             $sourceState = [pscustomobject] @{ ContentMode = 'Snapshot'; Repository = 'infoconex/source'; RepositoryId = 10; DefaultBranch = 'main'; CommitSha = 'source-commit'; TreeSha = 'source-tree' }
             $plan = [pscustomobject] @{
+                WorkflowActivation = [pscustomobject] @{ SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = $false; OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false }
                 SourceRepository = 'infoconex/source'
                 DestinationRepository = 'infoconex/destination'
                 ArchiveRepository = 'infoconex/destination-archive'
@@ -123,6 +151,15 @@ Describe 'Existing destination archive and replace recovery' {
 
 
 Describe 'Existing destination durable recovery report I/O boundary' {
+    BeforeEach {
+        Mock Get-CgrWorkflowActivationPlan -ModuleName CopyGitHubRepo {
+            [pscustomobject] @{
+                SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = [bool] $AllowWorkflowActivation
+                OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false
+            }
+        }
+    }
+
     It 'fails a final execution report at an existing directory while writing a sibling recovery report' {
         InModuleScope CopyGitHubRepo {
             $probeRoot = Join-Path ([System.IO.Path]::GetTempPath()) "cgr-recovery-report-contract-$([guid]::NewGuid().ToString('N'))"
@@ -141,6 +178,8 @@ Describe 'Existing destination durable recovery report I/O boundary' {
                 (Test-Path -LiteralPath $reportTarget -PathType Container) | Should -BeTrue
 
                 $plan = [pscustomobject] @{
+
+                    WorkflowActivation = [pscustomobject] @{ SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = $false; OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false }
                     SourceRepository = 'infoconex/fixture-source'
                     DestinationRepository = 'infoconex/fixture-destination'
                     ArchiveRepository = 'infoconex/fixture-archive'
@@ -186,6 +225,15 @@ Describe 'Existing destination durable recovery report I/O boundary' {
 }
 
 Describe 'Local-only native Git commit failure fixture' {
+    BeforeEach {
+        Mock Get-CgrWorkflowActivationPlan -ModuleName CopyGitHubRepo {
+            [pscustomobject] @{
+                SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = [bool] $AllowWorkflowActivation
+                OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false
+            }
+        }
+    }
+
     It 'rejects a real commit-tree with invalid scoped author date without publishing a ref' {
         InModuleScope CopyGitHubRepo {
             $probeRoot = Join-Path ([System.IO.Path]::GetTempPath()) "cgr-commit-tree-probe-$([guid]::NewGuid().ToString('N'))"
@@ -214,6 +262,15 @@ Describe 'Local-only native Git commit failure fixture' {
 
 InModuleScope CopyGitHubRepo {
     Describe 'CGR-001 reviewed destination identity regression' {
+        BeforeEach {
+            Mock Get-CgrWorkflowActivationPlan -ModuleName CopyGitHubRepo {
+                [pscustomobject] @{
+                    SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = [bool] $AllowWorkflowActivation
+                    OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false
+                }
+            }
+        }
+
         BeforeEach {
             $script:identitySource = [pscustomobject] @{ FullName = 'acme/source'; Owner = 'acme'; Visibility = 'private'; DefaultBranch = 'main'; Id = 10L; NodeId = 'R_source' }
             $script:identityLive = [pscustomobject] @{ FullName = 'acme/destination'; Owner = 'acme'; Id = 1001L; NodeId = 'R_original' }

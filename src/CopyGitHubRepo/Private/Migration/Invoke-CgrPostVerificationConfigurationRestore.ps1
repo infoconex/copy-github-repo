@@ -26,6 +26,9 @@ function Invoke-CgrPostVerificationConfigurationRestore {
         [Parameter(Mandatory)] [ValidateNotNullOrEmpty()] [string] $VerificationFailureReason,
         [Parameter(Mandatory)] [System.Collections.IList] $CompletedSteps,
         [Parameter(Mandatory)] [ref] $FailureStage,
+        [AllowNull()] [psobject] $WorkflowGuard,
+        [AllowNull()] [psobject] $RecoveryIntent,
+        [bool] $ReleaseVerified = $true,
         [ValidateNotNullOrEmpty()] [string] $HostName = 'github.com'
     )
 
@@ -243,8 +246,19 @@ function Invoke-CgrPostVerificationConfigurationRestore {
     $pagesRestored = [bool] ($restorePages -and $Verification.IsSuccessful -and $pages.Restored -and $pages.Verified -and $pages.GuardReleased)
     $protectionRestored = [bool] ($Verification.IsSuccessful -and (-not $restorePages -or $pages.IsSuccessful) -and -not $Plan.SkipSettings -and $protection.IsSuccessful -and $protection.IsComplete)
 
+    $workflowResult = if ($null -ne $WorkflowGuard) {
+        $FailureStage.Value = 'CompleteWorkflowActivation'
+        $verified = [bool] ($Verification.IsSuccessful -and $ReleaseVerified -and $settings.IsSuccessful -and
+            $pages.IsSuccessful -and $pages.IsComplete -and $protection.IsSuccessful -and $protection.IsComplete)
+        Complete-CgrWorkflowActivationGuard -Guard $WorkflowGuard -DestinationRepository $DestinationRepository -VerificationSucceeded $verified -RecoveryIntent $RecoveryIntent -HostName $HostName
+    }
+    else {
+        [pscustomobject] @{ Status = 'NotRequired'; IsSuccessful = $true; IsComplete = $true }
+    }
+
     [pscustomobject] @{
         PSTypeName = 'CopyGitHubRepo.PostVerificationConfigurationRestoreResult'
+        WorkflowActivation = $workflowResult
         Settings = $settings
         Pages = $pages
         Protection = $protection

@@ -4,7 +4,7 @@ BeforeAll {
 }
 
 Describe 'GitHub Pages restoration' {
-    It 'restores Actions-based Pages from immutable evidence, verifies it, then releases the activation guard' {
+    It 'restores Actions-based Pages from immutable evidence without activating Actions' {
         InModuleScope CopyGitHubRepo {
             $plan = [pscustomobject] @{
                 Mode = 'NewDestination'
@@ -50,7 +50,7 @@ Describe 'GitHub Pages restoration' {
             $result.Status | Should -Be 'Restored'
             $result.BuildType | Should -Be 'workflow'
             $result.GuardReleased | Should -BeTrue
-            ($script:events -join ',') | Should -Be 'CreatePages,UpdatePages,ReleaseGuard,VerifyGuard'
+            ($script:events -join ',') | Should -Be 'CreatePages,UpdatePages'
             Should -Invoke Invoke-CgrGitHubApiMutation -Times 1 -Exactly -ParameterFilter {
                 $Method -eq 'POST' -and $Path -eq '/repos/acme/destination/pages' -and $Body.build_type -eq 'workflow'
             }
@@ -108,7 +108,7 @@ Describe 'GitHub Pages restoration' {
         }
     }
 
-    It 'treats reviewed no-Pages state as a verified no-op and still releases the temporary guard' {
+    It 'treats reviewed no-Pages state as a verified no-op without changing Actions permissions' {
         InModuleScope CopyGitHubRepo {
             $drift = [pscustomobject] @{ Configured = $false; BuildType = $null; Branch = $null; Path = $null; CustomDomain = $null; HttpsEnforced = $null }
             $plan = [pscustomobject] @{
@@ -125,9 +125,7 @@ Describe 'GitHub Pages restoration' {
             $result.Status | Should -Be 'ReviewedNotConfigured'
             $result.Restored | Should -BeFalse
             $result.Verified | Should -BeTrue
-            Should -Invoke Invoke-CgrGitHubApiMutation -Times 1 -Exactly -ParameterFilter {
-                $Method -eq 'PUT' -and $Path -eq '/repos/acme/destination/actions/permissions' -and $Body.enabled -eq $true
-            }
+            Should -Invoke Invoke-CgrGitHubApiMutation -Times 0 -Exactly
         }
     }
 
@@ -195,7 +193,7 @@ Describe 'GitHub Pages restoration' {
                 $result.CustomDomainHandoff.AutomaticRollbackAttempted | Should -BeFalse
                 $result.DnsMigrated | Should -BeFalse
                 $result.ExternalReadiness.Dns | Should -Be 'ExternalNotQueried'
-                ($script:events -join ',') | Should -Be 'ReleaseArchive,CreatePages,ClaimReplacement,ReleaseGuard'
+                ($script:events -join ',') | Should -Be 'ReleaseArchive,CreatePages,ClaimReplacement'
                 @($steps | ForEach-Object { $_.Name }) | Should -Contain 'ReleaseArchivedPagesCustomDomain'
                 @($steps | ForEach-Object { $_.Name }) | Should -Contain 'ClaimReplacementPagesCustomDomain'
             }

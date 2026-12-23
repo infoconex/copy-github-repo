@@ -47,7 +47,6 @@ Do not add author, creation-date, last-modified, or change-history headers. Git 
 | `Copy-CgrGitLfsObject` | Transfers Snapshot Git LFS content while preserving explicit failure evidence. |
 | `Copy-CgrRepositoryFullHistory` | **Inline tier.** Copies branches, tags, reachable commits, and Git LFS objects after approved-state validation. |
 | `Copy-CgrRepositorySnapshot` | **Inline tier.** Publishes an approved branch tree as one unrelated root commit and verifies the pushed ref. |
-| `Enable-CgrPagesWorkflowActivationAfterRestore` | Releases the temporary Pages-specific activation guard only after reviewed Pages or no-Pages verification succeeds, then verifies Actions is enabled. |
 | `Format-CgrConsoleStatus` | Produces accessible textual status presentation independent of migration behavior. |
 | `Format-CgrMigrationExecutionResult` | Converts structured execution evidence into the human-readable execution report. |
 | `Format-CgrMigrationPlan` | Converts an immutable migration plan into its reviewable console representation. |
@@ -82,7 +81,7 @@ Do not add author, creation-date, last-modified, or change-history headers. Git 
 | `Invoke-CgrNativeCommand` | Captures native-process stdout, stderr, and exit status without leaking stream implementation details. |
 | `Invoke-CgrNewDestinationFullHistory` | **Inline tier.** Orchestrates FullHistory copy, verification, optional approved-release restoration, settings/protection restoration, and recovery reporting for a new destination. |
 | `Invoke-CgrNewDestinationSnapshot` | **Inline tier.** Orchestrates Snapshot publication, verification, settings/protection restoration, and recovery reporting for a new destination. |
-| `Invoke-CgrPostVerificationConfigurationRestore` | Centralizes post-verification supported-settings, reviewed Pages restoration and activation-guard release, and planned-protection restoration, including `SkipSettings`, structured completeness results, and precise recovery-stage evidence. |
+| `Invoke-CgrPostVerificationConfigurationRestore` | Centralizes post-verification supported-settings, reviewed Pages restoration and workflow-activation completion, and planned-protection restoration, including `SkipSettings`, structured completeness results, and precise recovery-stage evidence. |
 | `Invoke-CgrRepositoryCopyWizard` | Implements the testable wizard state machine while keeping prompts separate from migration execution. |
 | `Invoke-CgrRepositoryFullHistoryVerification` | Compares live source and destination history when immutable approved evidence is not supplied. |
 | `Invoke-CgrRepositorySnapshotVerification` | Verifies destination tree/root-history semantics against approved Snapshot evidence. |
@@ -179,3 +178,12 @@ The `installer/` scripts are loaded by `install.ps1` and included beside it in t
 - `build/Get-CgrPesterRunEvidence.ps1` reads categorized Pester XML and rejects unknown test results.
 - `build/Get-CgrPowerShellSourceMeasurement.ps1` measures parser tokens, function extents and selected static call sites.
 - `build/Measure-SourceQuality.ps1` records scoped measurements for a clean commit and optionally associates existing test evidence. See [the measurement guide](source-quality-measurements.md) for definitions and limitations.
+
+## Workflow activation helpers
+
+- `Get-CgrActionsEnabled` reads strict Actions permission evidence.
+- `Resolve-CgrGitObjectTree` resolves immutable Git objects to trees.
+- `Get-CgrWorkflowActivationPlan` captures reviewed workflow paths and consent.
+- `Set-CgrActionsEnabled` changes and independently verifies Actions permissions.
+- `Initialize-CgrWorkflowActivationGuard` pauses or preserves Actions before publication.
+- `Complete-CgrWorkflowActivationGuard` restores eligible Actions after verification.

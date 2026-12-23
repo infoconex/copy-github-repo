@@ -82,7 +82,7 @@ Describe 'Public command help completeness' {
         $restorePagesHelp | Should -Match 'immutable reviewed plan evidence'
         $restorePagesHelp | Should -Match 'after destination content verification'
         $restorePagesHelp | Should -Match 'revalidated immediately before mutation'
-        $actionsHelp | Should -Match 'not yet implemented'
+        $actionsHelp | Should -Match 'after independent verification'
     }
 
     It 'documents wizard reviewed-plan execution, cancellation, and stale-plan replanning' {

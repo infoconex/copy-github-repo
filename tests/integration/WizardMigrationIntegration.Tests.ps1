@@ -21,6 +21,7 @@ Describe 'Wizard to migration integration' {
             }
             $plan = [pscustomobject] @{
                 PSTypeName = 'CopyGitHubRepo.MigrationPlan'; SchemaVersion = 1
+                WorkflowActivation = [pscustomobject] @{ SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = $false; OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false }
                 Mode = 'NewDestination'; SourceRepository = 'acme/source'; DestinationRepository = 'acme/destination'
                 ArchiveRepository = $null; ContentMode = 'Snapshot'; IncludeReleases = $false; CommitMessage = 'Initial repository commit'
                 SourceVisibility = 'public'; DestinationVisibility = 'public'; SourceDefaultBranch = 'main'

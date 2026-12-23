@@ -239,7 +239,7 @@ See [`protection-restoration.md`](../user/protection-restoration.md) for the det
 
 The following remain outside the implemented restoration contract:
 
-- general GitHub Actions activation/configuration outside Pages-specific activation control
+- general GitHub Actions configuration beyond the explicit workflow activation policy
 - external DNS mutation
 - account/organization domain verification transfer
 - certificate issuance/propagation management
@@ -253,7 +253,7 @@ The following remain outside the implemented restoration contract:
 - linked GitHub Release discussions
 - GitHub historical/operational records not explicitly supported
 
-`-EnableActionsAfterMigration` may appear in plans, but mutating execution rejects general Actions activation because that operation is not implemented. This does not make `-RestorePages` unimplemented: Pages-specific activation control and GitHub-side Pages restoration are implemented independently. Secret values are never requested, copied, displayed, or persisted.
+Workflow files are reviewed at immutable published tree tips. Any workflow file is treated as potentially active. An enabled destination with such files requires `-AllowWorkflowActivation` (the alias of `-EnableActionsAfterMigration`). The switch authorizes a temporary repository-wide pause and eligible activation after content, releases and requested configuration are independently verified. Previously disabled destinations remain disabled. `-RestorePages` alone does not authorize workflow activation. Organization policy remains authoritative. Failed verification leaves the guard in place. Existing runs and external triggers cannot be recalled. Secret values are never requested, copied, displayed, or persisted.
 
 ## Provenance and recovery
 

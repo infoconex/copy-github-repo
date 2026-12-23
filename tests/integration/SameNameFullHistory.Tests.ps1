@@ -19,6 +19,7 @@ BeforeAll {
         GitLfsObjectsAvailable = $true
     }
     $script:plan = [pscustomobject] @{
+        WorkflowActivation = [pscustomobject] @{ SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = $false; OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false }
         SourceRepository = 'infoconex/source'
         ArchiveRepository = 'infoconex/source-archive'
         DestinationRepository = 'infoconex/source'

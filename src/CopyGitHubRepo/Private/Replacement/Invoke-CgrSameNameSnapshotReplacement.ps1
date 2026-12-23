@@ -82,6 +82,9 @@ function Invoke-CgrSameNameSnapshotReplacement {
         $repositoryIdentity = Assert-CgrReplacementRepositoryIdentity -SourceRepository $SourceRepository -ArchiveRepository $archive -ReplacementRepository $destination
         $completedSteps.Add([pscustomobject] @{ Order = 4; Name = 'VerifyReplacementRepositoryIdentity'; MutatedGitHub = $false; Verified = $true })
 
+        $failureStage = 'InitializeWorkflowActivationGuard'
+        $workflowGuard = Initialize-CgrWorkflowActivationGuard -Plan $Plan -DestinationRepository $destination -RecoveryIntent $RecoveryIntent -HostName $HostName
+
         $failureStage = 'CopySnapshot'
         if ($RecoveryIntent) {
             Set-CgrRecoveryIntentStage -Intent $RecoveryIntent -Stage 'ExecuteMigration' -Outcome AttemptedUnknown -Repository $destination.FullName
@@ -149,10 +152,16 @@ function Invoke-CgrSameNameSnapshotReplacement {
             -SourceRepository $archive `
             -DestinationRepository $verifiedDestination `
             -Verification $verification `
+            -WorkflowGuard $workflowGuard -RecoveryIntent $RecoveryIntent `
+            -ReleaseVerified (-not $includeReleases -or $releases.IsSuccessful) `
             -VerificationFailureReason 'SnapshotVerificationFailed' `
             -CompletedSteps $completedSteps `
             -FailureStage ([ref] $failureStage) `
             -HostName $HostName
+        $workflowActivation = Get-CgrObjectProperty -InputObject $configuration -Name 'WorkflowActivation'
+        if ($null -eq $workflowActivation -and -not $workflowGuard.Required) {
+            $workflowActivation = [pscustomobject] @{ Status = 'NotRequired'; IsSuccessful = $true; IsComplete = $true }
+        }
         $settings = $configuration.Settings
         $protection = $configuration.Protection
 
@@ -198,7 +207,7 @@ function Invoke-CgrSameNameSnapshotReplacement {
         $executionResult = [pscustomobject] @{
             PSTypeName = 'CopyGitHubRepo.MigrationExecutionResult'
             SchemaVersion = 1
-            Status = if (-not $verification.IsSuccessful) { 'SnapshotVerificationFailed' } elseif (-not $releaseSuccessful) { 'ReleaseRestoreFailed' } elseif ($Plan.SkipSettings) { 'SameNameSnapshotVerifiedSettingsSkipped' } elseif ($settings.IsSuccessful -and $protection.IsSuccessful) { 'SameNameReplacementCompleted' } elseif (-not $settings.IsSuccessful) { 'SettingsRestoreFailed' } else { 'ProtectionRestoreFailed' }
+            Status = if (-not $workflowActivation.IsSuccessful) { 'WorkflowActivationPending' } elseif (-not $verification.IsSuccessful) { 'SnapshotVerificationFailed' } elseif (-not $releaseSuccessful) { 'ReleaseRestoreFailed' } elseif ($Plan.SkipSettings) { 'SameNameSnapshotVerifiedSettingsSkipped' } elseif ($settings.IsSuccessful -and $protection.IsSuccessful) { 'SameNameReplacementCompleted' } elseif (-not $settings.IsSuccessful) { 'SettingsRestoreFailed' } else { 'ProtectionRestoreFailed' }
             SourceRepository = $Plan.SourceRepository
             ApprovedSourceState = $sourceState
             ActualCopiedSourceState = [pscustomobject] @{ CommitSha = Get-CgrObjectProperty -InputObject $snapshot -Name 'SourceCommitSha'; TreeSha = Get-CgrObjectProperty -InputObject $snapshot -Name 'TreeSha' }
@@ -225,6 +234,7 @@ function Invoke-CgrSameNameSnapshotReplacement {
             SnapshotCommitSha = Get-CgrObjectProperty -InputObject $snapshot -Name 'CommitSha'
             SourceTreeSha = $sourceTreeSha
             Provenance = $provenance
+            WorkflowActivation = $workflowActivation
             IsVerified = $verification.IsSuccessful -and $releaseSuccessful
             Verification = $verification
             Releases = $releases

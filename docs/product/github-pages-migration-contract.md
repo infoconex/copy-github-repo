@@ -21,11 +21,15 @@ Plain migrations without `-RestorePages` do not gain an implicit guarantee that 
 
 ## Evidence for implicit Actions-based behavior
 
+A historical workflow run is evidence of an implicit-activation risk, not successful Pages migration.
+
 The repository's Pages design was motivated by the fact that a push-triggered Pages deployment workflow can configure and deploy Pages at the same Git boundary where migration publishes content. A copied workflow can therefore become available before first-class Pages restoration unless activation is controlled.
 
-Where the Pages guard is requested, disabling Actions requires an explicit Boolean `enabled=false` readback before publication. Releasing the guard requires an explicit Boolean `enabled=true` readback. Missing, null, or malformed values fail verification.
+Workflow activation is governed by the separate `-AllowWorkflowActivation` consent policy. A pause requires an explicit Boolean `enabled=false` readback before publication. Eligible activation occurs only after content, release and requested configuration verification, with an explicit Boolean `enabled=true` readback. Missing, null or malformed values fail verification.
 
-This is an implicit-activation risk, not successful Pages migration. The implementation prevents a copied Pages workflow from establishing an unreviewed Pages end state before the reviewed Pages restoration/verification boundary where that guard applies.
+During guarded publication, the pause prevents a copied Pages workflow from establishing an unreviewed Pages end state through a new Actions run.
+
+Any reviewed workflow file at a published ref tip is treated as potentially active. Without consent, publication stops if Actions is enabled. `-RestorePages` alone does not authorize Actions activation. Previously disabled destinations remain disabled. Existing runs and external triggers cannot be recalled by pausing Actions.
 
 ## Actions-based Pages
 

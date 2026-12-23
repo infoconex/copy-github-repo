@@ -6,6 +6,15 @@ BeforeAll {
 
 Describe 'Snapshot release checkpoint planning evidence' {
     BeforeEach {
+        Mock Get-CgrWorkflowActivationPlan -ModuleName CopyGitHubRepo {
+            [pscustomobject] @{
+                SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = [bool] $AllowWorkflowActivation
+                OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false
+            }
+        }
+    }
+
+    BeforeEach {
         InModuleScope CopyGitHubRepo {
             $script:repository = [pscustomobject] @{ FullName = 'acme/widget'; DefaultBranch = 'main' }
             $script:sourceState = [pscustomobject] @{ DefaultBranch = 'main'; CommitSha = 'head'; TreeSha = 'tree-head' }
@@ -155,6 +164,15 @@ Describe 'Snapshot release checkpoint planning evidence' {
 }
 
 Describe 'Snapshot IncludeReleases planning integration' {
+    BeforeEach {
+        Mock Get-CgrWorkflowActivationPlan -ModuleName CopyGitHubRepo {
+            [pscustomobject] @{
+                SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = [bool] $AllowWorkflowActivation
+                OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false
+            }
+        }
+    }
+
     It 'resolves the release inventory once and passes that exact reviewed selection to checkpoint planning' {
         InModuleScope CopyGitHubRepo {
             $sourceRepository = [pscustomobject] @{ FullName = 'acme/source'; Owner = 'acme'; DefaultBranch = 'main'; Visibility = 'private'; Id = $null }
@@ -178,9 +196,19 @@ Describe 'Snapshot IncludeReleases planning integration' {
 }
 
 Describe 'Snapshot release checkpoint plan rendering' {
+    BeforeEach {
+        Mock Get-CgrWorkflowActivationPlan -ModuleName CopyGitHubRepo {
+            [pscustomobject] @{
+                SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = [bool] $AllowWorkflowActivation
+                OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false
+            }
+        }
+    }
+
     It 'shows release selection order separately from Git-ancestry checkpoint construction order' {
         InModuleScope CopyGitHubRepo {
             $plan = [pscustomobject] @{
+                WorkflowActivation = [pscustomobject] @{ SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = $false; OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false }
                 SourceRepository = 'acme/source'; DestinationRepository = 'acme/destination'; ArchiveRepository = $null; Mode = 'NewDestination'; ContentMode = 'Snapshot'; SourceVisibility = 'private'; DestinationVisibility = 'private'; IncludeReleases = $true; RestorePages = $false; EnableActionsAfterMigration = $false; SkipSettings = $true; PlanOnly = $true
                 SourceState = [pscustomobject] @{ Repository = 'acme/source'; RepositoryId = 1; RepositoryNodeId = 'R1'; DefaultBranch = 'main'; CommitSha = 'head'; TreeSha = 'tree-head'; GitLfsPointerFiles = @(); GitLfsObjectsAvailable = $true; HistoricalRecords = $null }
                 ReleaseSelection = [pscustomobject] @{ AvailableReleaseCount = 2; SelectedReleaseCount = 2; IncludePatterns = @(); ExcludePatterns = @(); IncludePrerelease = $false; IncludeDraftReleases = $false; ReleaseCount = $null }
@@ -206,6 +234,15 @@ Describe 'Snapshot release checkpoint plan rendering' {
 }
 
 Describe 'Snapshot IncludeReleases PlanOnly public boundary' {
+    BeforeEach {
+        Mock Get-CgrWorkflowActivationPlan -ModuleName CopyGitHubRepo {
+            [pscustomobject] @{
+                SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = [bool] $AllowWorkflowActivation
+                OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false
+            }
+        }
+    }
+
     It 'allows PlanOnly planning, forwards release filters exactly once, and performs no execution mutation' {
         InModuleScope CopyGitHubRepo {
             Mock Assert-CgrSupportedHostName {}

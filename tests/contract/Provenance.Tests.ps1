@@ -8,6 +8,7 @@ Describe 'Snapshot publication provenance' {
     It 'records source and destination evidence for a new-destination Snapshot' {
         InModuleScope CopyGitHubRepo {
             $plan = [pscustomobject] @{
+                WorkflowActivation = [pscustomobject] @{ SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = $false; OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false }
                 SourceRepository = 'infoconex/source'
                 DestinationRepository = 'infoconex/destination'
                 SourceVisibility = 'public'
@@ -47,6 +48,7 @@ Describe 'Snapshot publication provenance' {
     It 'keeps a missing or mismatched destination readback separate from the approved tree' {
         InModuleScope CopyGitHubRepo {
             $plan = [pscustomobject] @{
+                WorkflowActivation = [pscustomobject] @{ SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = $false; OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false }
                 SourceRepository = 'acme/source'; DestinationRepository = 'acme/destination'
                 SourceVisibility = 'private'; DestinationVisibility = 'private'; SourceDefaultBranch = 'main'
                 CommitMessage = 'Snapshot'; SkipSettings = $true

@@ -11,6 +11,7 @@ Describe 'Interruption and signal-handling contract' {
                 Id = 101L; NodeId = 'R_source'; FullName = 'infoconex/source'; Owner = 'infoconex'; Visibility = 'private'; DefaultBranch = 'main'
             }
             $plan = [pscustomobject] @{
+                WorkflowActivation = [pscustomobject] @{ SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = $false; OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false }
                 Mode = 'NewDestination'
                 SourceRepository = 'infoconex/source'
                 DestinationRepository = 'infoconex/destination'
@@ -49,6 +50,7 @@ Describe 'Interruption and signal-handling contract' {
                 HtmlUrl = 'https://github.com/infoconex/destination'
             }
             $plan = [pscustomobject] @{
+                WorkflowActivation = [pscustomobject] @{ SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = $false; OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false }
                 Mode = 'NewDestination'
                 SourceRepository = 'infoconex/source'
                 DestinationRepository = 'infoconex/destination'
@@ -89,6 +91,7 @@ Describe 'Interruption and signal-handling contract' {
                 Id = 101L; NodeId = 'R_source'; FullName = 'infoconex/source'; Owner = 'infoconex'; Visibility = 'private'; DefaultBranch = 'main'
             }
             $plan = [pscustomobject] @{
+                WorkflowActivation = [pscustomobject] @{ SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = $false; OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false }
                 Mode = 'SameNameReplacement'
                 SourceRepository = 'infoconex/source'
                 DestinationRepository = 'infoconex/source'

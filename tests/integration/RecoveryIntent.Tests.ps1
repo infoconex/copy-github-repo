@@ -7,6 +7,7 @@ Describe 'Recovery intent at the first mutation boundary' {
     It 'records recovery when creation may have succeeded but its response was lost' {
         InModuleScope CopyGitHubRepo {
             $plan = [pscustomobject] @{
+                WorkflowActivation = [pscustomobject] @{ SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = $false; OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false }
                 Mode = 'NewDestination'; ContentMode = 'Snapshot'
                 SourceRepository = 'acme/source'; DestinationRepository = 'acme/destination'
                 DestinationVisibility = 'private'; SourceState = [pscustomobject] @{ RepositoryId = 1L }
@@ -31,6 +32,7 @@ Describe 'Recovery intent and repository creation boundaries' {
     BeforeEach {
         InModuleScope CopyGitHubRepo {
             $script:intentPlan = [pscustomobject] @{
+                WorkflowActivation = [pscustomobject] @{ SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = $false; OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false }
                 Mode = 'NewDestination'; ContentMode = 'Snapshot'
                 SourceRepository = 'acme/source'; DestinationRepository = 'acme/destination'
                 ArchiveRepository = 'acme/archive'; DestinationVisibility = 'private'
@@ -139,7 +141,7 @@ Describe 'Recovery intent and repository creation boundaries' {
             Mock Invoke-CgrGitHubApiMutation {
                 [pscustomobject] @{ id = 20L; node_id = 'R_created'; full_name = 'acme/destination' }
             }
-            Mock Get-CgrRepository { [pscustomobject] @{ Id = 20L; NodeId = 'R_created'; FullName = 'acme/destination' } }
+            Mock Get-CgrRepository { [pscustomobject] @{ Id = 20L; NodeId = 'R_created'; FullName = 'acme/destination'; HtmlUrl = 'https://github.com/acme/destination' } }
             $created = New-CgrGitHubRepository -Repository 'acme/destination' -Visibility private
             $created.Id | Should -Be 20
             Should -Invoke Invoke-CgrGitHubApiMutation -Times 1 -Exactly -ParameterFilter {
@@ -154,29 +156,34 @@ Describe 'Recovery intent and repository creation boundaries' {
         }
     }
 
-    It 'retains the created identity when permission setup fails or is cancelled' {
+    It 'retains the created identity when the workflow pause is interrupted' {
         InModuleScope CopyGitHubRepo {
-            $script:intentPlan | Add-Member -NotePropertyName RestorePages -NotePropertyValue $true
+            $script:intentPlan.WorkflowActivation.HasWorkflows = $true
+            $script:intentPlan.WorkflowActivation.AllowWorkflowActivation = $true
             Mock Invoke-CgrGitHubApiMutation {
                 if ($Method -eq 'POST') {
                     return [pscustomobject] @{ id = 20L; node_id = 'R_created'; full_name = 'acme/destination' }
                 }
                 throw [System.OperationCanceledException]::new('permission response cancelled')
             }
-            Mock Get-CgrRepository { [pscustomobject] @{ Id = 20L; NodeId = 'R_created'; FullName = 'acme/destination' } }
-            Mock Invoke-CgrNewDestinationSnapshot { throw 'Publication must not start.' }
+            Mock Get-CgrRepository { [pscustomobject] @{ Id = 20L; NodeId = 'R_created'; FullName = 'acme/destination'; HtmlUrl = 'https://github.com/acme/destination' } }
+            Mock Get-CgrActionsEnabled { $true }
+            Mock Copy-CgrRepositorySnapshot { throw 'Publication must not start.' }
             $base = Join-Path $TestDrive 'permission-cancelled'
             $caught = $null
-            try { Invoke-CgrApprovedMigrationPlan -Plan $script:intentPlan -SourceRepository $script:intentSource -ReportPath $base -WarningAction SilentlyContinue }
+            try { Invoke-CgrApprovedMigrationPlan -Plan $script:intentPlan -SourceRepository $script:intentSource -ReportPath $base -WarningVariable recoveryWarnings -WarningAction Continue }
             catch { $caught = $_ }
 
             $caught.Exception.Message.Contains('permission response cancelled') | Should -BeTrue
+            if (-not (Test-Path -LiteralPath "$base.recovery.json")) {
+                throw "Recovery report missing. $($recoveryWarnings -join ' ')"
+            }
             $report = Get-Content -LiteralPath "$base.recovery.json" -Raw | ConvertFrom-Json
             $report.DestinationRepositoryId | Should -Be 20
             $report.Recovery.DestinationWasCreated | Should -BeTrue
-            $report.RecoveryIntent.Events[-1].Stage | Should -Be 'DisablePagesActions'
+            $report.RecoveryIntent.Events[-1].Stage | Should -Be 'PauseWorkflowActions'
             $report.RecoveryIntent.Events[-1].Outcome | Should -Be 'AttemptedUnknown'
-            Should -Invoke Invoke-CgrNewDestinationSnapshot -Times 0 -Exactly
+            Should -Invoke Copy-CgrRepositorySnapshot -Times 0 -Exactly
         }
     }
 
@@ -224,6 +231,7 @@ Describe 'Recovery intent for archive mutations' {
     It 'records an unknown archive outcome when a rename response is lost' {
         InModuleScope CopyGitHubRepo {
             $plan = [pscustomobject] @{
+                WorkflowActivation = [pscustomobject] @{ SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = $false; OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false }
                 Mode = 'SameNameReplacement'; ContentMode = 'Snapshot'; SourceRepository = 'acme/source'
                 DestinationRepository = 'acme/source'; ArchiveRepository = 'acme/archive'
                 SourceVisibility = 'private'; DestinationVisibility = 'private'; SourceDefaultBranch = 'main'
@@ -272,6 +280,7 @@ Describe 'Recovery intent across replacement modes' {
             }
             foreach ($case in $cases) {
                 $plan = [pscustomobject] @{
+                    WorkflowActivation = [pscustomobject] @{ SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = $false; OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false }
                     Mode = $case.Mode; ContentMode = $case.ContentMode; SourceRepository = 'acme/source'
                     DestinationRepository = if ($case.Mode -eq 'SameNameReplacement') { 'acme/source' } else { 'acme/destination' }
                     ArchiveRepository = 'acme/archive'; SourceVisibility = 'private'; DestinationVisibility = 'private'; SourceDefaultBranch = 'main'
@@ -312,6 +321,7 @@ Describe 'Recovery intent across replacement modes' {
     It 'does not rename when the attempted-stage journal write fails' {
         InModuleScope CopyGitHubRepo {
             $plan = [pscustomobject] @{
+                WorkflowActivation = [pscustomobject] @{ SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = $false; OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false }
                 Mode = 'SameNameReplacement'; ContentMode = 'Snapshot'; SourceRepository = 'acme/source'
                 DestinationRepository = 'acme/source'; ArchiveRepository = 'acme/archive'
                 SourceVisibility = 'private'; DestinationVisibility = 'private'; SourceDefaultBranch = 'main'

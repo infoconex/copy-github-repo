@@ -9,6 +9,7 @@ Describe 'Wizard repository copy options' {
         InModuleScope CopyGitHubRepo {
             $source = [pscustomobject] @{ FullName = 'infoconex/source'; Owner = 'infoconex'; Visibility = 'public' }
             $plan = [pscustomobject] @{
+                WorkflowActivation = [pscustomobject] @{ SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = $false; OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false }
                 Mode = 'NewDestination'; SourceRepository = 'infoconex/source'; DestinationRepository = 'infoconex/destination'; ArchiveRepository = $null
                 ContentMode = 'FullHistory'; DestinationVisibility = 'private'
                 SourceState = [pscustomobject] @{ ContentMode = 'FullHistory'; Refs = @('refs/heads/main abc'); ReachableCommitCount = 1; DefaultBranch = 'main' }
@@ -45,6 +46,7 @@ Describe 'Wizard repository copy options' {
             $source = [pscustomobject] @{ FullName = 'infoconex/source'; Owner = 'infoconex'; Visibility = 'public' }
             $expected = 'SOURCE=infoconex/source;ARCHIVE=infoconex/source-archive;REPLACEMENT=infoconex/source'
             $plan = [pscustomobject] @{
+                WorkflowActivation = [pscustomobject] @{ SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = $false; OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false }
                 Mode = 'SameNameReplacement'; SourceRepository = 'infoconex/source'; DestinationRepository = 'infoconex/source'; ArchiveRepository = 'infoconex/source-archive'
                 ContentMode = 'Snapshot'; IncludeReleases = $false; CommitMessage = 'Initial repository commit'; DestinationVisibility = 'public'
                 SourceState = [pscustomobject] @{ ContentMode = 'Snapshot'; CommitSha = 'source-commit'; TreeSha = 'source-tree'; DefaultBranch = 'main' }
@@ -80,6 +82,7 @@ Describe 'Wizard repository copy options' {
         InModuleScope CopyGitHubRepo {
             $source = [pscustomobject] @{ FullName = 'infoconex/source'; Owner = 'infoconex'; Visibility = 'public' }
             $plan = [pscustomobject] @{
+                WorkflowActivation = [pscustomobject] @{ SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = $false; OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false }
                 Mode = 'NewDestination'; SourceRepository = 'infoconex/source'; DestinationRepository = 'infoconex/destination'; ArchiveRepository = $null
                 ContentMode = 'Snapshot'; IncludeReleases = $false; CommitMessage = 'Imported repository baseline'; DestinationVisibility = 'public'
                 SourceState = [pscustomobject] @{ ContentMode = 'Snapshot'; CommitSha = 'source-commit'; TreeSha = 'source-tree'; DefaultBranch = 'main' }
@@ -112,6 +115,7 @@ Describe 'Wizard repository copy options' {
             $archiveName = 'destination-archive-20260813-213700'
             $expected = "DESTINATION=infoconex/destination;ARCHIVE=infoconex/$archiveName;REPLACEMENT=infoconex/destination"
             $plan = [pscustomobject] @{
+                WorkflowActivation = [pscustomobject] @{ SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = $false; OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false }
                 Mode = 'ExistingDestinationReplacement'; SourceRepository = 'infoconex/source'; DestinationRepository = 'infoconex/destination'; ArchiveRepository = "infoconex/$archiveName"
                 DestinationState = [pscustomobject] @{ Repository = 'infoconex/destination'; RepositoryId = 20L; RepositoryNodeId = 'R_original'; ArchiveRepository = "infoconex/$archiveName" }
                 ContentMode = 'Snapshot'; IncludeReleases = $false; CommitMessage = 'Initial repository commit'; DestinationVisibility = 'public'

@@ -8,6 +8,7 @@ Describe 'FullHistory release orchestration' {
     It 'restores approved releases only after successful FullHistory verification' {
         InModuleScope CopyGitHubRepo {
             $plan = [pscustomobject] @{
+                WorkflowActivation = [pscustomobject] @{ SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = $false; OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false }
                 SourceRepository = 'acme/source'
                 SourceVisibility = 'private'
                 DestinationVisibility = 'private'
@@ -55,6 +56,7 @@ Describe 'FullHistory release orchestration' {
     It 'does not invoke release restoration when releases were not requested' {
         InModuleScope CopyGitHubRepo {
             $plan = [pscustomobject] @{
+                WorkflowActivation = [pscustomobject] @{ SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = $false; OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false }
                 SourceRepository = 'acme/source'
                 SourceVisibility = 'private'
                 DestinationVisibility = 'private'
@@ -86,6 +88,7 @@ Describe 'FullHistory release orchestration' {
     It 'does not restore same-name releases when FullHistory verification fails' {
         InModuleScope CopyGitHubRepo {
             $plan = [pscustomobject] @{
+                WorkflowActivation = [pscustomobject] @{ SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = $false; OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false }
                 SourceRepository = 'acme/source'
                 SourceVisibility = 'private'
                 DestinationVisibility = 'private'
@@ -157,6 +160,7 @@ Describe 'FullHistory release orchestration' {
                 )
             }
             $plan = [pscustomobject] @{
+                WorkflowActivation = [pscustomobject] @{ SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = $false; OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false }
                 SourceRepository = 'acme/source'
                 SourceVisibility = 'private'
                 DestinationVisibility = 'private'

@@ -13,6 +13,7 @@ Describe 'Same-name Snapshot GitHub Release orchestration' {
             $script:selection = [pscustomobject] @{ Releases = @([pscustomobject] @{ TagName = 'v1.0.0' }) }
             $script:tagTargets = @([pscustomobject] @{ TagName = 'v1.0.0'; DestinationCommitSha = 'checkpoint-1' })
             $script:plan = [pscustomobject] @{
+                WorkflowActivation = [pscustomobject] @{ SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = $false; OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false }
                 ContentMode = 'Snapshot'
                 SourceRepository = 'acme/widget'
                 SourceDefaultBranch = 'main'
@@ -82,6 +83,7 @@ Describe 'Existing-destination Snapshot delegation' {
             $script:archive = [pscustomobject] @{ FullName = 'acme/destination-archive'; Id = 2; NodeId = 'OLD' }
             $script:replacement = [pscustomobject] @{ FullName = 'acme/destination'; Id = 3; NodeId = 'NEW' }
             $script:plan = [pscustomobject] @{
+                WorkflowActivation = [pscustomobject] @{ SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = $false; OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false }
                 ContentMode = 'Snapshot'
                 SourceRepository = 'acme/source'
                 DestinationRepository = 'acme/destination'

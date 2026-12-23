@@ -5,6 +5,15 @@ BeforeAll {
 }
 
 Describe 'GitHub Release migration planning' {
+    BeforeEach {
+        Mock Get-CgrWorkflowActivationPlan -ModuleName CopyGitHubRepo {
+            [pscustomobject] @{
+                SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = [bool] $AllowWorkflowActivation
+                OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false
+            }
+        }
+    }
+
     It 'captures the exact approved release inventory and adds a restore step' {
         InModuleScope CopyGitHubRepo {
             $source = [pscustomobject] @{
@@ -88,6 +97,15 @@ Describe 'GitHub Release migration planning' {
 }
 
 Describe 'GitHub Release migration orchestration' {
+    BeforeEach {
+        Mock Get-CgrWorkflowActivationPlan -ModuleName CopyGitHubRepo {
+            [pscustomobject] @{
+                SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = [bool] $AllowWorkflowActivation
+                OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false
+            }
+        }
+    }
+
     It 'restores approved releases after FullHistory content verification' {
         InModuleScope CopyGitHubRepo {
             $source = [pscustomobject] @{ FullName = 'acme/source'; Visibility = 'private'; DefaultBranch = 'main' }
@@ -98,6 +116,7 @@ Describe 'GitHub Release migration orchestration' {
                 Releases = @([pscustomobject] @{ TagName = 'v1.0.0'; TargetCommitSha = 'abc123'; Assets = @([pscustomobject] @{ Name = 'module.zip' }) })
             }
             $plan = [pscustomobject] @{
+                WorkflowActivation = [pscustomobject] @{ SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = $false; OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false }
                 SourceRepository = 'acme/source'
                 SourceVisibility = 'private'
                 DestinationVisibility = 'private'
@@ -161,6 +180,7 @@ Describe 'GitHub Release migration orchestration' {
             $source = [pscustomobject] @{ FullName = 'acme/source'; Visibility = 'private'; DefaultBranch = 'main' }
             $destination = [pscustomobject] @{ FullName = 'acme/destination'; HtmlUrl = 'https://github.com/acme/destination'; DefaultBranch = 'main' }
             $plan = [pscustomobject] @{
+                WorkflowActivation = [pscustomobject] @{ SchemaVersion = 1; Inventory = @(); HasWorkflows = $false; AllowWorkflowActivation = $false; OriginalActionsEnabled = $null; ExistingDestination = $null; PagesRequiresActions = $false }
                 SourceRepository = 'acme/source'
                 SourceVisibility = 'private'
                 DestinationVisibility = 'private'

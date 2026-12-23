@@ -68,7 +68,7 @@ Describe 'GitHub Pages restoration failure boundaries' {
         }
     }
 
-    It 'fails closed when the temporary guard cannot be released after verified Pages restoration' {
+    It 'does not change Actions permissions during a reviewed Pages no-op' {
         InModuleScope CopyGitHubRepo {
             $drift = [pscustomobject] @{ Configured = $false; BuildType = $null; Branch = $null; Path = $null; CustomDomain = $null; HttpsEnforced = $null }
             $plan = [pscustomobject] @{
@@ -77,11 +77,12 @@ Describe 'GitHub Pages restoration failure boundaries' {
             }
             Mock Get-CgrGitHubPagesPlanEvidence { [pscustomobject] @{ DriftEvidence = $drift } }
             Mock Get-CgrGitHubApiOptional { $null }
-            Mock Invoke-CgrGitHubApiMutation {}
-            Mock Get-CgrGitHubApi { [pscustomobject] @{ enabled = $false } }
+            Mock Invoke-CgrGitHubApiMutation { throw 'Pages must remain unconfigured' }
+            Mock Get-CgrGitHubApi { throw 'Actions are managed by the workflow guard' }
 
-            { Restore-CgrGitHubPagesConfiguration -Plan $plan -SourceRepository ([pscustomobject] @{ FullName = 'acme/source' }) -DestinationRepository ([pscustomobject] @{ FullName = 'acme/destination' }) } |
-                Should -Throw -ErrorId 'PagesWorkflowActivationGuardReleaseFailed'
+            $result = Restore-CgrGitHubPagesConfiguration -Plan $plan -SourceRepository ([pscustomobject] @{ FullName = 'acme/source' }) -DestinationRepository ([pscustomobject] @{ FullName = 'acme/destination' })
+            $result.Status | Should -Be 'ReviewedNotConfigured'
+            Should -Invoke Invoke-CgrGitHubApiMutation -Times 0 -Exactly
         }
     }
 

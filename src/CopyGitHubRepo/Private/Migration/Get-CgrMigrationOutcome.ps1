@@ -63,8 +63,10 @@ function Get-CgrMigrationOutcome {
             elseif (-not $inputStage.Requested) { 'NotRequested' }
             elseif ($null -eq $evidence -or $success -isnot [bool]) { 'Unknown' }
             elseif ($reportedStatus -match '^Pending') { 'Pending' }
-            elseif (-not $success) { 'Failed' }
             elseif ($reportedStatus -eq 'Unsupported') { 'Unsupported' }
+            elseif ($reportedStatus -eq 'Partial') { 'Partial' }
+            elseif ($reportedStatus -eq 'Skipped') { 'Skipped' }
+            elseif (-not $success) { 'Failed' }
             elseif ($reportedStatus -in @('NotApplicable', 'ReviewedNotConfigured', 'NotRequired')) { 'NotApplicable' }
             elseif ($complete -is [bool] -and -not $complete) { 'Partial' }
             elseif ($inputStage.Name -eq 'Pages' -and (Get-CgrObjectProperty -InputObject $evidence -Name 'HttpsEnforcementStatus') -eq 'PendingCertificate') { 'Pending' }

@@ -57,6 +57,8 @@ The project does not imply Windows PowerShell 5.1 support.
 
 ## Git, GitHub CLI, and Git LFS prerequisites
 
+See [GitHub CLI and REST API compatibility](../engineering/github-api-compatibility.md) for adapter capabilities and API version review.
+
 Git, GitHub CLI (`gh`), and—when applicable—Git LFS are external prerequisites, not software redistributed with the module.
 
 The project does not maintain a historical compatibility matrix for every prerequisite release. Support is **capability-based and release-tested**:

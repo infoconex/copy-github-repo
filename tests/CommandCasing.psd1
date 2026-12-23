@@ -68,6 +68,7 @@
         'Select-Object'
         'Set-Content'
         'Set-Item'
+        'Set-ItResult'
         'Set-Location'
         'Set-StrictMode'
         'Set-Variable'

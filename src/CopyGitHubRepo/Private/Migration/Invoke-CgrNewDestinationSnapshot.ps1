@@ -147,7 +147,7 @@ function Invoke-CgrNewDestinationSnapshot {
             -DestinationRepository $verifiedDestination `
             -SnapshotCopyResult $snapshot -DestinationVerification $verification `
             -ReleaseRestoreResult $releases `
-            -GeneratedCommitProgress @($snapshotGeneratedCommitProgress) `
+            -GeneratedCommitProgress ($snapshotGeneratedCommitProgress.ToArray()) `
             -HostName $HostName
 
         $provenance = [pscustomobject] @{
@@ -206,29 +206,35 @@ function Invoke-CgrNewDestinationSnapshot {
                     -DestinationRepository $recoveryDestination `
                     -SnapshotCopyResult $snapshot -DestinationVerification $verification `
                     -ReleaseRestoreResult $releases `
-                    -GeneratedCommitProgress @($snapshotGeneratedCommitProgress) `
+                    -GeneratedCommitProgress ($snapshotGeneratedCommitProgress.ToArray()) `
                     -HostName $HostName
             }
             catch {
                 Write-Warning (Protect-CgrDiagnosticText -Text "Additional release evidence could not be collected: $(Protect-CgrDiagnosticText -Exception $_.Exception)")
             }
-            $recoveryProvenance = [pscustomobject] @{
-                ContentMode = 'Snapshot'; SourceRepository = $Plan.SourceRepository
-                SourceRepositoryId = if ($sourceState) { Get-CgrObjectProperty -InputObject $sourceState -Name 'RepositoryId' } else { Get-CgrObjectProperty -InputObject $SourceRepository -Name 'Id' }
-                SourceRepositoryNodeId = if ($sourceState) { Get-CgrObjectProperty -InputObject $sourceState -Name 'RepositoryNodeId' } else { Get-CgrObjectProperty -InputObject $SourceRepository -Name 'NodeId' }
-                SourceDefaultBranch = $Plan.SourceDefaultBranch
-                SourceCommitSha = if ($sourceState) { Get-CgrObjectProperty -InputObject $sourceState -Name 'CommitSha' } elseif ($snapshot) { Get-CgrObjectProperty -InputObject $snapshot -Name 'SourceCommitSha' } else { $null }
-                SourceTreeSha = if ($sourceState) { Get-CgrObjectProperty -InputObject $sourceState -Name 'TreeSha' } elseif ($snapshot) { Get-CgrObjectProperty -InputObject $snapshot -Name 'TreeSha' } else { $null }
-                PlannedSourceState = $sourceState
-                DestinationRepository = $DestinationRepository.FullName
-                DestinationRepositoryId = if ($verifiedDestination) { Get-CgrObjectProperty -InputObject $verifiedDestination -Name 'Id' } else { Get-CgrObjectProperty -InputObject $DestinationRepository -Name 'Id' }
-                DestinationRepositoryNodeId = if ($verifiedDestination) { Get-CgrObjectProperty -InputObject $verifiedDestination -Name 'NodeId' } else { Get-CgrObjectProperty -InputObject $DestinationRepository -Name 'NodeId' }
-                DestinationRootCommitSha = $snapshotRootCommitSha
-                DestinationTreeSha = (Get-CgrDestinationProvenance -ContentMode Snapshot -SourceState $sourceState -Verification $verification -SnapshotCopyResult $snapshot -DefaultBranch (Get-CgrObjectProperty -InputObject $Plan -Name 'SourceDefaultBranch')).ObservedDestinationTreeSha
-                DestinationEvidence = Get-CgrDestinationProvenance -ContentMode Snapshot -SourceState $sourceState -Verification $verification -SnapshotCopyResult $snapshot -DefaultBranch (Get-CgrObjectProperty -InputObject $Plan -Name 'SourceDefaultBranch')
-                ReleasePreservation = $releasePreservation
+            $recoveryProvenance = $null
+            try {
+                $recoveryProvenance = [pscustomobject] @{
+                    ContentMode = 'Snapshot'; SourceRepository = $Plan.SourceRepository
+                    SourceRepositoryId = if ($sourceState) { Get-CgrObjectProperty -InputObject $sourceState -Name 'RepositoryId' } else { Get-CgrObjectProperty -InputObject $SourceRepository -Name 'Id' }
+                    SourceRepositoryNodeId = if ($sourceState) { Get-CgrObjectProperty -InputObject $sourceState -Name 'RepositoryNodeId' } else { Get-CgrObjectProperty -InputObject $SourceRepository -Name 'NodeId' }
+                    SourceDefaultBranch = $Plan.SourceDefaultBranch
+                    SourceCommitSha = if ($sourceState) { Get-CgrObjectProperty -InputObject $sourceState -Name 'CommitSha' } elseif ($snapshot) { Get-CgrObjectProperty -InputObject $snapshot -Name 'SourceCommitSha' } else { $null }
+                    SourceTreeSha = if ($sourceState) { Get-CgrObjectProperty -InputObject $sourceState -Name 'TreeSha' } elseif ($snapshot) { Get-CgrObjectProperty -InputObject $snapshot -Name 'TreeSha' } else { $null }
+                    PlannedSourceState = $sourceState
+                    DestinationRepository = $DestinationRepository.FullName
+                    DestinationRepositoryId = if ($verifiedDestination) { Get-CgrObjectProperty -InputObject $verifiedDestination -Name 'Id' } else { Get-CgrObjectProperty -InputObject $DestinationRepository -Name 'Id' }
+                    DestinationRepositoryNodeId = if ($verifiedDestination) { Get-CgrObjectProperty -InputObject $verifiedDestination -Name 'NodeId' } else { Get-CgrObjectProperty -InputObject $DestinationRepository -Name 'NodeId' }
+                    DestinationRootCommitSha = $snapshotRootCommitSha
+                    DestinationTreeSha = (Get-CgrDestinationProvenance -ContentMode Snapshot -SourceState $sourceState -Verification $verification -SnapshotCopyResult $snapshot -DefaultBranch (Get-CgrObjectProperty -InputObject $Plan -Name 'SourceDefaultBranch')).ObservedDestinationTreeSha
+                    DestinationEvidence = Get-CgrDestinationProvenance -ContentMode Snapshot -SourceState $sourceState -Verification $verification -SnapshotCopyResult $snapshot -DefaultBranch (Get-CgrObjectProperty -InputObject $Plan -Name 'SourceDefaultBranch')
+                    ReleasePreservation = $releasePreservation
+                }
             }
-            $recoveryReportPath = Write-CgrMigrationRecoveryReport -Plan $Plan -DestinationRepository $DestinationRepository -FailureStage $failureStage -ErrorRecord $originalError -CompletedSteps @($completedSteps) -Provenance $recoveryProvenance -PreferredReportPath $ReportPath -RecoveryIntent $RecoveryIntent
+            catch {
+                Write-Warning (Protect-CgrDiagnosticText -Text "Additional destination provenance could not be collected: $(Protect-CgrDiagnosticText -Exception $_.Exception)")
+            }
+            $recoveryReportPath = Write-CgrMigrationRecoveryReport -Plan $Plan -DestinationRepository $DestinationRepository -FailureStage $failureStage -ErrorRecord $originalError -CompletedSteps ($completedSteps.ToArray()) -Provenance $recoveryProvenance -PreferredReportPath $ReportPath -RecoveryIntent $RecoveryIntent
         }
         catch { Write-Warning (Protect-CgrDiagnosticText -Text "Migration failed after destination creation, and the recovery report could not be written. Recovery reporting error: $(Protect-CgrDiagnosticText -Exception $_.Exception)") }
         if ($recoveryReportPath) { Write-Warning (Protect-CgrDiagnosticText -Text "Migration failed after destination creation. Recovery report: $recoveryReportPath") }

@@ -171,10 +171,13 @@ Describe 'Recovery intent and repository creation boundaries' {
             Mock Copy-CgrRepositorySnapshot { throw 'Publication must not start.' }
             $base = Join-Path $TestDrive 'permission-cancelled'
             $caught = $null
-            try { Invoke-CgrApprovedMigrationPlan -Plan $script:intentPlan -SourceRepository $script:intentSource -ReportPath $base -WarningAction SilentlyContinue }
+            try { Invoke-CgrApprovedMigrationPlan -Plan $script:intentPlan -SourceRepository $script:intentSource -ReportPath $base -WarningVariable recoveryWarnings -WarningAction Continue }
             catch { $caught = $_ }
 
             $caught.Exception.Message.Contains('permission response cancelled') | Should -BeTrue
+            if (-not (Test-Path -LiteralPath "$base.recovery.json")) {
+                throw "Recovery report missing. $($recoveryWarnings -join ' ')"
+            }
             $report = Get-Content -LiteralPath "$base.recovery.json" -Raw | ConvertFrom-Json
             $report.DestinationRepositoryId | Should -Be 20
             $report.Recovery.DestinationWasCreated | Should -BeTrue

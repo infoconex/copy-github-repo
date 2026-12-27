@@ -49,6 +49,14 @@ function Get-CgrMigrationOutcome {
     $settings = Get-CgrObjectProperty -InputObject $Result -Name 'Settings'
     $protection = Get-CgrObjectProperty -InputObject $Result -Name 'Protection'
     $workflow = Get-CgrObjectProperty -InputObject $Result -Name 'WorkflowActivation'
+    $workflowPlan = Get-CgrObjectProperty -InputObject $plan -Name 'WorkflowActivation'
+    $workflowPlanHasWork = [bool] (
+        (Get-CgrObjectProperty -InputObject $workflowPlan -Name 'HasWorkflows') -or
+        (Get-CgrObjectProperty -InputObject $workflowPlan -Name 'PagesRequiresActions') -or
+        (Get-CgrObjectProperty -InputObject $workflowPlan -Name 'AllowWorkflowActivation') -or
+        (Get-CgrObjectProperty -InputObject $workflowPlan -Name 'OriginalActionsEnabled') -eq $false
+    )
+    $workflowRequested = ($null -ne $workflow) -or $workflowPlanHasWork
     $settingsSuccess = Get-CgrObjectProperty -InputObject $Result -Name 'SettingsRestored'
     if ($null -eq $settings) { $settings = [pscustomobject] @{ IsSuccessful = $settingsSuccess } }
     $protectionSuccess = Get-CgrObjectProperty -InputObject $Result -Name 'ProtectionRestored'
@@ -60,7 +68,7 @@ function Get-CgrMigrationOutcome {
         [pscustomobject] @{ Name = 'Settings'; Requested = $true; Skipped = $skipSettings; Evidence = $settings }
         [pscustomobject] @{ Name = 'Pages'; Requested = $restorePages; Skipped = $false; Evidence = $pages }
         [pscustomobject] @{ Name = 'Protection'; Requested = $true; Skipped = $skipSettings; Evidence = $protection }
-        [pscustomobject] @{ Name = 'WorkflowActivation'; Requested = ($null -ne $workflow); Skipped = $false; Evidence = $workflow }
+        [pscustomobject] @{ Name = 'WorkflowActivation'; Requested = $workflowRequested; Skipped = $false; Evidence = $workflow }
         [pscustomobject] @{ Name = 'ReplacementIdentity'; Requested = $sameName; Skipped = $false; Evidence = [pscustomobject] @{ IsSuccessful = $identitySuccess } }
     )
     $stages = @(
@@ -78,6 +86,7 @@ function Get-CgrMigrationOutcome {
             elseif ($reportedStatus -eq 'Partial') { 'Partial' }
             elseif ($reportedStatus -eq 'Skipped') { 'Skipped' }
             elseif (-not $success) { 'Failed' }
+            elseif (-not [string]::IsNullOrWhiteSpace($reportedStatus) -and $reportedStatus -notin @('NotApplicable', 'ReviewedNotConfigured', 'NotRequired', 'Restored', 'NotConfigured', 'EnabledAndVerified', 'PreservedDisabled', 'Unchanged', 'Completed', 'Verified', 'Activated', 'Enabled')) { 'Unknown' }
             elseif ($reportedStatus -in @('NotApplicable', 'ReviewedNotConfigured', 'NotRequired')) { 'NotApplicable' }
             elseif ($complete -is [bool] -and -not $complete) { 'Partial' }
             elseif ($inputStage.Name -eq 'Pages' -and (Get-CgrObjectProperty -InputObject $evidence -Name 'HttpsEnforcementStatus') -eq 'PendingCertificate') { 'Pending' }

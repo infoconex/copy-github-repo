@@ -121,4 +121,60 @@ Describe 'Canonical migration outcome' {
             $markdown | Should -Match '\| Pages \| Failed \|'
         }
     }
+
+    It 'keeps missing workflow evidence unknown when the plan requires workflow handling' {
+        InModuleScope CopyGitHubRepo {
+            $result = [pscustomobject] @{
+                Verification = [pscustomobject] @{ IsSuccessful = $true }
+                Plan = [pscustomobject] @{
+                    ContentMode = 'Snapshot'
+                    Mode = 'NewDestination'
+                    SkipSettings = $true
+                    WorkflowActivation = [pscustomobject] @{
+                        HasWorkflows = $true
+                        PagesRequiresActions = $false
+                        AllowWorkflowActivation = $false
+                        OriginalActionsEnabled = $true
+                    }
+                }
+            }
+            $outcome = Get-CgrMigrationOutcome -Result $result
+            ($outcome.Stages | Where-Object Name -eq 'WorkflowActivation').Status | Should -Be 'Unknown'
+            $outcome.IsComplete | Should -BeFalse
+        }
+    }
+
+    It 'keeps workflow activation not requested when the plan proves no workflow handling is needed' {
+        InModuleScope CopyGitHubRepo {
+            $result = [pscustomobject] @{
+                Verification = [pscustomobject] @{ IsSuccessful = $true }
+                Plan = [pscustomobject] @{
+                    ContentMode = 'Snapshot'
+                    Mode = 'NewDestination'
+                    SkipSettings = $true
+                    WorkflowActivation = [pscustomobject] @{
+                        HasWorkflows = $false
+                        PagesRequiresActions = $false
+                        AllowWorkflowActivation = $false
+                        OriginalActionsEnabled = $true
+                    }
+                }
+            }
+            $outcome = Get-CgrMigrationOutcome -Result $result
+            ($outcome.Stages | Where-Object Name -eq 'WorkflowActivation').Status | Should -Be 'NotRequested'
+        }
+    }
+
+    It 'does not verify an unexpected reported stage status' {
+        InModuleScope CopyGitHubRepo {
+            $result = [pscustomobject] @{
+                Verification = [pscustomobject] @{ IsSuccessful = $true }
+                Plan = [pscustomobject] @{ ContentMode = 'Snapshot'; Mode = 'NewDestination'; SkipSettings = $false }
+                Settings = [pscustomobject] @{ Status = 'UnexpectedStageState'; IsSuccessful = $true; Skipped = @() }
+            }
+            $outcome = Get-CgrMigrationOutcome -Result $result
+            ($outcome.Stages | Where-Object Name -eq 'Settings').Status | Should -Be 'Unknown'
+            $outcome.IsComplete | Should -BeFalse
+        }
+    }
 }

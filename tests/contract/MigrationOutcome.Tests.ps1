@@ -169,7 +169,7 @@ Describe 'Canonical migration outcome' {
         InModuleScope CopyGitHubRepo {
             $result = [pscustomobject] @{
                 Verification = [pscustomobject] @{ IsSuccessful = $true }
-                Plan = [pscustomobject] @{ ContentMode = 'Snapshot'; Mode = 'NewDestination'; SkipSettings = $true }
+                Plan = [pscustomobject] @{ ContentMode = 'Snapshot'; Mode = 'NewDestination'; SkipSettings = $false }
                 Settings = [pscustomobject] @{ Status = 'UnexpectedStageState'; IsSuccessful = $true; Skipped = @() }
             }
             $outcome = Get-CgrMigrationOutcome -Result $result
